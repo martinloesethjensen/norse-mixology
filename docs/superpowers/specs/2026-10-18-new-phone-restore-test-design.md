@@ -23,6 +23,7 @@ So the claim "a restored phone has everything" is currently believed, not shown.
 **Goals**
 - One repeatable automated test (in `NorseMixologyCore`, runs with `swift test`, so CI runs it) that simulates a device restore end to end and passes only if every kind of user data comes back intact and reattached.
 - A short manual checklist for the one thing automation cannot prove: Apple's real backup and restore.
+- Carry the taste profile in the backup file, so a file restore on a new phone does not repeat the quiz (§8).
 - Fix any gap the test exposes, within the backup rules below.
 
 **Non-goals**
@@ -82,13 +83,16 @@ The existing behaviour for a recipe that really is gone (a take restores with it
 
 The simulator cannot run Apple's backup. The automated test proves the app stores data where backups include it; it does not prove Apple restores it. Record a short checklist in the build notes for the next real phone move or a Finder backup and restore of a device: open Settings, Cabinet, Favourites, Shopping, a recipe with a take and photos, and confirm each is present and the photos open full size; confirm the catalog loads without a network.
 
-## 8. Optional second step: taste profile in the backup file
+## 8. Taste profile in the backup file (included, decided by the author)
 
-Today the quiz answers live in `UserDefaults` and are left out of the `.nmbackup` file by choice. A device restore keeps them; a file restore on a new phone would show the quiz again. If this is done, it is a separate small piece and does not block §3 to §7.
+Today the quiz answers live in `UserDefaults` and are left out of the `.nmbackup` file by choice. A device restore keeps them; a file restore on a new phone would show the quiz again. The author decided to include the profile in this build. It is a separate small piece from §3 to §7 and can be planned and tested on its own.
 
-- Add an optional `tasteProfile` object to the manifest. `formatVersion` stays 1: older readers ignore unknown keys (backup design §2) and a newer reader treats a missing key as "no profile".
-- Restore rule, in keeping with "never overwrite": apply the backed-up profile only if the phone's profile has not completed onboarding. **This rule is my call**, not something decided in conversation.
-- The quiz is skipped on that phone only when a completed profile was restored.
+- Add an optional `tasteProfile` object to the manifest (the five axes and `hasCompletedOnboarding`). `formatVersion` stays 1: older readers ignore unknown keys (backup design §2) and a newer reader treats a missing key as "no profile".
+- Export writes the profile only if onboarding was completed; a profile that was never completed is not worth carrying.
+- Restore rule, in keeping with "never overwrite": apply the backed-up profile only if the phone's own profile has not completed onboarding. **This rule is my call**; the author chose to include the profile but did not weigh in on the rule.
+- The restore summary counts the profile (for example "Taste profile restored"), and an empty restore still reads "Already up to date" when nothing changed.
+- The quiz is skipped on that phone only when a completed profile was restored; nothing else changes the onboarding path.
+- Tests: a backup round trip carries the profile; restoring onto a phone that already completed the quiz leaves its profile alone; restoring onto a fresh phone applies it and the quiz is skipped; an older backup file with no `tasteProfile` still restores everything else; a backup with a malformed profile is refused as damaged rather than half-applied.
 
 ## 9. Left to the builder
 
@@ -100,7 +104,7 @@ Test helper and file names, whether to close the container or copy `-wal`/`-shm`
 - The restore test also checks that `Preferences` (taste profile and onboarding flag) survive the copy.
 - If the backed-up set turns out to miss external-storage files, the fix may touch the app target a little and may re-check after the first photo save; the logic stays in Core.
 - The id snapshot starts as the current shipped catalog.
-- §8 is described as a separate piece that does not block the rest; whether it is built is the author's decision.
+- The restore rule for the taste profile (§8): apply only when the phone has not completed the quiz, and export only a completed profile.
 
 ## 11. Out of scope
 
