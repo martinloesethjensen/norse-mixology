@@ -88,11 +88,11 @@ The simulator cannot run Apple's backup. The automated test proves the app store
 Today the quiz answers live in `UserDefaults` and are left out of the `.nmbackup` file by choice. A device restore keeps them; a file restore on a new phone would show the quiz again. The author decided to include the profile in this build. It is a separate small piece from §3 to §7 and can be planned and tested on its own.
 
 - Add an optional `tasteProfile` object to the manifest (the five axes and `hasCompletedOnboarding`). `formatVersion` stays 1: older readers ignore unknown keys (backup design §2) and a newer reader treats a missing key as "no profile".
-- Export writes the profile only if onboarding was completed; a profile that was never completed is not worth carrying.
-- Restore rule, in keeping with "never overwrite": apply the backed-up profile only if the phone's own profile has not completed onboarding. **This rule is my call**; the author chose to include the profile but did not weigh in on the rule.
+- Export writes the profile only if it holds real answers (onboarding completed and at least one axis away from the neutral 0.5). A skipped or never-completed profile is not worth carrying.
+- Restore rule, in keeping with "never overwrite": apply the backed-up profile unless the phone's own profile already holds real answers. A neutral profile counts as no answers, whether it is a never-completed one or the neutral completed profile that Skip, or an upgrade of an existing install, saves. **This rule is my call**; the author chose to include the profile but did not weigh in on the rule. I first wrote it as "only if onboarding is not completed", then found that on a new phone the quiz must be finished or skipped before Settings (where Restore lives) can be reached, so that wording would almost never apply; hence the neutral-counts-as-empty version.
 - The restore summary counts the profile (for example "Taste profile restored"), and an empty restore still reads "Already up to date" when nothing changed.
 - The quiz is skipped on that phone only when a completed profile was restored; nothing else changes the onboarding path.
-- Tests: a backup round trip carries the profile; restoring onto a phone that already completed the quiz leaves its profile alone; restoring onto a fresh phone applies it and the quiz is skipped; an older backup file with no `tasteProfile` still restores everything else; a backup with a malformed profile is refused as damaged rather than half-applied.
+- Tests: a backup round trip carries the profile; restoring onto a phone whose profile holds real answers leaves it alone; restoring onto a phone with no profile, or a neutral one, applies it, and if the quiz is on screen it closes; an older backup file with no `tasteProfile` still restores everything else; a backup with a malformed profile is refused as damaged rather than half-applied.
 
 ## 9. Left to the builder
 
@@ -104,7 +104,7 @@ Test helper and file names, whether to close the container or copy `-wal`/`-shm`
 - The restore test also checks that `Preferences` (taste profile and onboarding flag) survive the copy.
 - If the backed-up set turns out to miss external-storage files, the fix may touch the app target a little and may re-check after the first photo save; the logic stays in Core.
 - The id snapshot starts as the current shipped catalog.
-- The restore rule for the taste profile (§8): apply only when the phone has not completed the quiz, and export only a completed profile.
+- The restore rule for the taste profile (§8): apply unless the phone already holds real answers (neutral counts as none), and export only a profile with real answers.
 
 ## 11. Out of scope
 
