@@ -1,0 +1,107 @@
+# New-Phone Restore Test — Design
+
+**Date:** 2026-10-18
+**Status:** Draft, pending review
+**Scope:** iOS only. Roadmap item **E**, follow-up to the backup file ([backup design](2026-10-13-backup-design.md), built and merged). Core tests plus small fixes the tests turn up. No new screens.
+
+---
+
+## 1. Intent
+
+The user's real case is getting a new iPhone: they restore from the old phone (iCloud backup or Quick Start) and expect everything to be there. Since roadmap item C that includes data that cannot be rebuilt: ratings, notes and photos, plus the cabinet, favourites and shopping list.
+
+The backup-file design already says the store stays inside device backups and "verified by a test". What exists today is narrower than that:
+
+- `StoreBackupCheck.ensureIncluded` clears the "excluded from backup" flag on **the store file only**. Its test uses a dummy file, not a real SwiftData store.
+- Full-size photos are `@Attribute(.externalStorage)`, which SwiftData writes as separate files in a hidden folder beside the store. Nothing checks that folder.
+- `CatalogBootstrapTests` prove the catalog rebuilds from the bundle. Nothing proves that favourites, takes and photos still resolve against the rebuilt catalog.
+
+So the claim "a restored phone has everything" is currently believed, not shown. This work shows it, and fixes whatever the test finds.
+
+## 2. Goals, non-goals, anti-goals
+
+**Goals**
+- One repeatable automated test (in `NorseMixologyCore`, runs with `swift test`, so CI runs it) that simulates a device restore end to end and passes only if every kind of user data comes back intact and reattached.
+- A short manual checklist for the one thing automation cannot prove: Apple's real backup and restore.
+- Fix any gap the test exposes, within the backup rules below.
+
+**Non-goals**
+- iCloud sync (SwiftData + CloudKit). Separate sub-project.
+- Testing Apple's backup service itself. The simulator cannot run it; the test models the documented rules.
+- UI changes. Android.
+
+**Anti-goals (a failure even if the tests are green)**
+- A test that never exercises external storage: small photo data stays inside the store, so the test would pass while the real risk goes untested.
+- A test that copies everything, so exclusion flags never matter.
+- "Fixing" a failure by including the catalog in backups. The catalog stays excluded; it is rebuilt, not restored.
+
+## 3. The restore simulation
+
+A test helper builds a **restore image** from a live on-disk data folder and opens the app's store from it, the way a freshly restored phone would:
+
+1. Create a real on-disk SwiftData store in a temporary folder with all five models (`CabinetItem`, `FavouriteRecipe`, `ShoppingItem`, `RecipeTake`, `RecipePhoto`), taken from one model list in `NorseMixologyCore` that the app's `ModelContainer` also uses, so the test and the app cannot drift apart when a model is added (my call, see §11), laid out like the app's Application Support folder, with the `Catalog` folder beside it (prepared the way the app does, so it carries the exclude flag).
+2. Copy into a second, empty folder **only what iOS would back up**: skip anything whose `isExcludedFromBackup` is true (and everything under it), and skip `Caches` and `tmp`. Include the store file, its `-wal` and `-shm` files (or close the container first so they are folded in — builder's choice), the external-storage folder, and `Preferences`.
+3. Open a new `ModelContainer` on the copied store and run the checks in §4.
+
+The helper should apply the rule rather than hard-code a file list, so a future file in a new place is covered by the same rule.
+
+## 4. What the test must show
+
+Using realistic data (several of each record, notes with accents and emoji, ratings 0 to 5, recipes that exist in the shipped catalog):
+
+1. **Every record comes back with identical field values**, all five kinds.
+2. **Photo bytes survive exactly.** The saved `full` data equals the restored `full` data, byte for byte, and so does the thumbnail.
+3. **The photo really used external storage.** Before copying, assert the external-storage file exists on disk. Use photo data large enough to cross SwiftData's threshold (stored externally rather than inline; the threshold is a SwiftData detail the builder should confirm). This is the guard against a vacuous test.
+4. **The whole store folder is in the backed-up set.** If the external-storage folder or its files carry an exclude flag, or `StoreBackupCheck` only protects the store file, extend the check so it covers the store and its external-storage files, and run it at launch as it is today. SwiftData may create the external-storage folder only when the first large photo is saved, after the launch check has run, so an extra re-check after the first photo is saved is acceptable. A small change in the app target is acceptable too; keep the logic itself in `NorseMixologyCore` (my call, see §11).
+5. **The catalog is absent after restore and rebuilds offline.** The restore image contains no `Catalog` folder. Run `CatalogBootstrap` with no network (updater not involved) and the **real shipped bundle** (`seed-data`), and expect `.loaded`.
+6. **Everything reattaches.** Every restored `recipeId` (favourites, takes, photos) resolves to a recipe in the rebuilt catalog, and every cabinet and shopping `ingredientStyleId` resolves to a style in its taxonomy. The test data uses real ids taken from the shipped catalog, not made-up ones.
+7. **Preferences survive.** Because the restore image copies `Preferences`, save a taste profile through an injected `UserDefaults` suite before copying, and expect the same profile (including `hasCompletedOnboarding`) to load from the copied preferences. Without this, copying `Preferences` would be decoration (my call, see §11).
+
+## 5. Id stability guard
+
+Favourites, takes, photos, cabinet and shopping rows all point at catalog ids. Those ids live in `seed-data/*.json` (they look like version-5 UUIDs, which are derived from a name, so renaming something and regenerating could change its id; nothing in this repo generates them, so they come from hand edits or an outside tool). If a future catalog change regenerates or drops an id, a restored phone would show missing recipes even though the data is safe.
+
+Add a guard test:
+- A checked-in snapshot of every recipe id and every ingredient-style id in the shipped catalog (a test resource).
+- The test fails if any id in the snapshot is missing from the shipped catalog, unless it is listed in an explicit **retired ids** list with a one-line reason. The first snapshot is simply the current shipped catalog. I checked the history of `seed-data/recipes.json`: across all four versions no recipe id was ever dropped (the earliest 158 and today's 179 ids are all still present), so there is no older set of ids to carry. Taxonomy ids were not checked the same way; the builder should do that when taking the snapshot. New ids are always allowed; adding them means regenerating the snapshot, which the failing message should say how to do.
+
+The existing behaviour for a recipe that really is gone (a take restores with its cached name, a favourite shows dimmed) stays as the backup design specifies. This guard is about not losing ids by accident.
+
+## 6. Failure modes
+
+| Failure | Expected | Covered by |
+|---|---|---|
+| Photo data too small to go external | Test fails its own setup | §4.3 |
+| Store copied without its `-wal` / `-shm` | Recent records missing | Helper copies them or closes the container first; check §4.1 |
+| External-storage folder missing or excluded | Photo row exists but image is empty | §4.2 byte comparison, §4.4 |
+| Catalog missing, no network | Rebuilt from bundle | §4.5 |
+| Shipped catalog loses an id | Guard fails the build | §5 |
+| Id dropped on purpose | Listed as retired with a reason | §5 |
+
+## 7. Manual check (cannot be automated)
+
+The simulator cannot run Apple's backup. The automated test proves the app stores data where backups include it; it does not prove Apple restores it. Record a short checklist in the build notes for the next real phone move or a Finder backup and restore of a device: open Settings, Cabinet, Favourites, Shopping, a recipe with a take and photos, and confirm each is present and the photos open full size; confirm the catalog loads without a network.
+
+## 8. Optional second step: taste profile in the backup file
+
+Today the quiz answers live in `UserDefaults` and are left out of the `.nmbackup` file by choice. A device restore keeps them; a file restore on a new phone would show the quiz again. If this is done, it is a separate small piece and does not block §3 to §7.
+
+- Add an optional `tasteProfile` object to the manifest. `formatVersion` stays 1: older readers ignore unknown keys (backup design §2) and a newer reader treats a missing key as "no profile".
+- Restore rule, in keeping with "never overwrite": apply the backed-up profile only if the phone's profile has not completed onboarding. **This rule is my call**, not something decided in conversation.
+- The quiz is skipped on that phone only when a completed profile was restored.
+
+## 9. Left to the builder
+
+Test helper and file names, whether to close the container or copy `-wal`/`-shm`, the exact photo size, the snapshot file format and location, and how the id snapshot is regenerated.
+
+## 11. Calls I made (for the author to check)
+
+- A shared model list in Core, used by the app container and the test, instead of a test-only list that could drift.
+- The restore test also checks that `Preferences` (taste profile and onboarding flag) survive the copy.
+- If the backed-up set turns out to miss external-storage files, the fix may touch the app target a little and may re-check after the first photo save; the logic stays in Core.
+- The id snapshot starts as the current shipped catalog.
+- §8 is described as a separate piece that does not block the rest; whether it is built is the author's decision.
+
+## 12. Out of scope
+
+iCloud sync, scheduled or automatic backups, encrypting the file, testing on a physical device in CI, changing the catalog's exclusion from backup, and Android.
