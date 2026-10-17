@@ -39,7 +39,7 @@ So the claim "a restored phone has everything" is currently believed, not shown.
 
 A test helper builds a **restore image** from a live on-disk data folder and opens the app's store from it, the way a freshly restored phone would:
 
-1. Create a real on-disk SwiftData store in a temporary folder with all five models (`CabinetItem`, `FavouriteRecipe`, `ShoppingItem`, `RecipeTake`, `RecipePhoto`), taken from one model list in `NorseMixologyCore` that the app's `ModelContainer` also uses, so the test and the app cannot drift apart when a model is added (my call, see §11), laid out like the app's Application Support folder, with the `Catalog` folder beside it (prepared the way the app does, so it carries the exclude flag).
+1. Create a real on-disk SwiftData store in a temporary folder with all five models (`CabinetItem`, `FavouriteRecipe`, `ShoppingItem`, `RecipeTake`, `RecipePhoto`), taken from one model list in `NorseMixologyCore` that the app's `ModelContainer` also uses, so the test and the app cannot drift apart when a model is added (my call, see §10), laid out like the app's Application Support folder, with the `Catalog` folder beside it (prepared the way the app does, so it carries the exclude flag).
 2. Copy into a second, empty folder **only what iOS would back up**: skip anything whose `isExcludedFromBackup` is true (and everything under it), and skip `Caches` and `tmp`. Include the store file, its `-wal` and `-shm` files (or close the container first so they are folded in — builder's choice), the external-storage folder, and `Preferences`.
 3. Open a new `ModelContainer` on the copied store and run the checks in §4.
 
@@ -52,10 +52,10 @@ Using realistic data (several of each record, notes with accents and emoji, rati
 1. **Every record comes back with identical field values**, all five kinds.
 2. **Photo bytes survive exactly.** The saved `full` data equals the restored `full` data, byte for byte, and so does the thumbnail.
 3. **The photo really used external storage.** Before copying, assert the external-storage file exists on disk. Use photo data large enough to cross SwiftData's threshold (stored externally rather than inline; the threshold is a SwiftData detail the builder should confirm). This is the guard against a vacuous test.
-4. **The whole store folder is in the backed-up set.** If the external-storage folder or its files carry an exclude flag, or `StoreBackupCheck` only protects the store file, extend the check so it covers the store and its external-storage files, and run it at launch as it is today. SwiftData may create the external-storage folder only when the first large photo is saved, after the launch check has run, so an extra re-check after the first photo is saved is acceptable. A small change in the app target is acceptable too; keep the logic itself in `NorseMixologyCore` (my call, see §11).
+4. **The whole store folder is in the backed-up set.** If the external-storage folder or its files carry an exclude flag, or `StoreBackupCheck` only protects the store file, extend the check so it covers the store and its external-storage files, and run it at launch as it is today. SwiftData may create the external-storage folder only when the first large photo is saved, after the launch check has run, so an extra re-check after the first photo is saved is acceptable. A small change in the app target is acceptable too; keep the logic itself in `NorseMixologyCore` (my call, see §10).
 5. **The catalog is absent after restore and rebuilds offline.** The restore image contains no `Catalog` folder. Run `CatalogBootstrap` with no network (updater not involved) and the **real shipped bundle** (`seed-data`), and expect `.loaded`.
 6. **Everything reattaches.** Every restored `recipeId` (favourites, takes, photos) resolves to a recipe in the rebuilt catalog, and every cabinet and shopping `ingredientStyleId` resolves to a style in its taxonomy. The test data uses real ids taken from the shipped catalog, not made-up ones.
-7. **Preferences survive.** Because the restore image copies `Preferences`, save a taste profile through an injected `UserDefaults` suite before copying, and expect the same profile (including `hasCompletedOnboarding`) to load from the copied preferences. Without this, copying `Preferences` would be decoration (my call, see §11).
+7. **Preferences survive.** Because the restore image copies `Preferences`, save a taste profile through an injected `UserDefaults` suite before copying, and expect the same profile (including `hasCompletedOnboarding`) to load from the copied preferences. Without this, copying `Preferences` would be decoration (my call, see §10).
 
 ## 5. Id stability guard
 
@@ -94,7 +94,7 @@ Today the quiz answers live in `UserDefaults` and are left out of the `.nmbackup
 
 Test helper and file names, whether to close the container or copy `-wal`/`-shm`, the exact photo size, the snapshot file format and location, and how the id snapshot is regenerated.
 
-## 11. Calls I made (for the author to check)
+## 10. Calls I made (for the author to check)
 
 - A shared model list in Core, used by the app container and the test, instead of a test-only list that could drift.
 - The restore test also checks that `Preferences` (taste profile and onboarding flag) survive the copy.
@@ -102,6 +102,6 @@ Test helper and file names, whether to close the container or copy `-wal`/`-shm`
 - The id snapshot starts as the current shipped catalog.
 - §8 is described as a separate piece that does not block the rest; whether it is built is the author's decision.
 
-## 12. Out of scope
+## 11. Out of scope
 
 iCloud sync, scheduled or automatic backups, encrypting the file, testing on a physical device in CI, changing the catalog's exclusion from backup, and Android.
