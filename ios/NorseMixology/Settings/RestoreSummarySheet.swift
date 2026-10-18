@@ -31,6 +31,12 @@ struct RestoreSummarySheet: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .interactiveDismissDisabled(backup.state == .restoring)
+        .onChange(of: backup.state) { _, state in
+            // The Restore button disappears when the result arrives; tell VoiceOver what happened.
+            guard case .finished(let result) = state else { return }
+            let message = result.isEmpty ? String(localized: "Already up to date") : String(localized: "Restore finished")
+            AccessibilityNotification.Announcement(message).post()
+        }
     }
 
     private func summaryView(_ summary: BackupSummary) -> some View {

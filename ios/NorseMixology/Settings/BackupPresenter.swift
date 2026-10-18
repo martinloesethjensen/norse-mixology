@@ -5,14 +5,22 @@ import NorseMixologyCore
 /// so a `.nmbackup` opened from Files or AirDrop shows its summary on any tab.
 struct BackupPresenter: ViewModifier {
     @Environment(BackupViewModel.self) private var backup
+    /// Held for the sheet's whole lifetime, so the share sheet never goes blank while it animates out.
+    @State private var sharedFile: SharedFile?
+
+    private struct SharedFile: Identifiable {
+        let url: URL
+        var id: URL { url }
+    }
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: isSharing) {
-                if case .ready(let url) = backup.state {
-                    ActivityView(items: [url]) { backup.cancel() }
-                        .presentationDetents([.medium, .large])
-                }
+            .onChange(of: backup.state) { _, state in
+                if case .ready(let url) = state { sharedFile = SharedFile(url: url) }
+            }
+            .sheet(item: $sharedFile, onDismiss: { backup.cancel() }) { file in
+                ActivityView(items: [file.url]) { sharedFile = nil }
+                    .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: isRestoring) {
                 RestoreSummarySheet()
@@ -26,13 +34,6 @@ struct BackupPresenter: ViewModifier {
                 guard url.pathExtension.lowercased() == "nmbackup" else { return }
                 Task { await backup.open(url: url) }
             }
-    }
-
-    private var isSharing: Binding<Bool> {
-        Binding(
-            get: { if case .ready = backup.state { return true } else { return false } },
-            set: { if !$0 { backup.cancel() } }
-        )
     }
 
     private var isRestoring: Binding<Bool> {
@@ -61,6 +62,7 @@ struct BackupPresenter: ViewModifier {
         case .newerVersion: return "This backup was made by a newer version of the app. Update the app to restore it."
         case .damaged: return "This backup is damaged and can't be restored."
         case .outOfSpace: return "There isn't enough free space. Free some space and try again."
+        case .couldNotRead: return "Couldn't open this file. If it's in iCloud Drive, check your connection and try again."
         case .exportFailed: return "Couldn't create the backup. Try again."
         case .restoreFailed: return "Couldn't restore. Nothing was changed."
         }

@@ -27,6 +27,8 @@ struct RecipeCardView: View {
     @State private var playHeroSweep = false
     @State private var sweepDelay: Double = 0
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var recipe: Recipe { result.recipe }
     private var isPerfectMatch: Bool { result.matchType == .exact }
 
@@ -37,7 +39,7 @@ struct RecipeCardView: View {
                     .dsText(.heading)
                     .foregroundStyle(DesignTokens.textPrimary)
                 Spacer(minLength: 8)
-                if let stars = take.ratings[recipe.id] {
+                if let stars = take.ratings[recipe.id], !dynamicTypeSize.isAccessibilitySize {
                     RatingStars(rating: stars)
                 }
                 if favourites.isFavourited(recipe.id) {
@@ -48,6 +50,9 @@ struct RecipeCardView: View {
                 Image(systemName: recipe.glassType.symbolName)
                     .foregroundStyle(DesignTokens.textSecondary)
                     .accessibilityLabel("\(recipe.glassType.displayName) glass")
+            }
+            if let stars = take.ratings[recipe.id], dynamicTypeSize.isAccessibilitySize {
+                RatingStars(rating: stars)
             }
 
             HStack(spacing: 8) {
