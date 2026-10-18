@@ -46,10 +46,48 @@
 
     },
     "%lld cabinet items" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cabinet item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cabinet items"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld favourites" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld favourite"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld favourites"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld of %lld" : {
       "localizations" : {
@@ -85,7 +123,26 @@
 
     },
     "%lld photos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld photos is the limit" : {
 
@@ -101,10 +158,48 @@
       }
     },
     "%lld ratings and notes" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rating or note"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ratings and notes"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld shopping list items" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld shopping list item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld shopping list items"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "+%lld more" : {
 
@@ -157,22 +252,117 @@
 
     },
     "Added %lld cabinet items" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld cabinet item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld cabinet items"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Added %lld favourites" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld favourite"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld favourites"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Added %lld ingredients to cabinet" : {
 
     },
     "Added %lld photos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld photos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Added %lld ratings and notes" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld rating or note"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld ratings and notes"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Added %lld shopping list items" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld shopping list item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld shopping list items"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Added to cabinet" : {
 
@@ -250,6 +440,9 @@
 
     },
     "Couldn't create the preview data container" : {
+
+    },
+    "Couldn't open this file. If it's in iCloud Drive, check your connection and try again." : {
 
     },
     "Couldn't restore" : {
@@ -463,6 +656,9 @@
     "Restore backup" : {
 
     },
+    "Restore finished" : {
+
+    },
     "Restore from backup…" : {
 
     },
@@ -579,7 +775,26 @@
 
     },
     "Updated %lld ratings and notes" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Updated %lld rating or note"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Updated %lld ratings and notes"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Using %@" : {
 

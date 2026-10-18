@@ -93,10 +93,10 @@ public enum BackupMerger {
                 photoCounts[record.recipeId, default: 0] += 1
                 result.photosAdded += 1
                 if takesByRecipe[record.recipeId] == nil {
+                    // Only holds the photos; not counted as a rating or note.
                     let take = RecipeTake(recipeId: record.recipeId, recipeName: "")
                     context.insert(take)
                     takesByRecipe[record.recipeId] = take
-                    result.takesAdded += 1
                 }
             }
 
