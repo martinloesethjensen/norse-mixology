@@ -74,7 +74,9 @@ public final class BackupViewModel {
     /// Opens a file from the file picker or from "Open in" (Files, AirDrop).
     public func open(url: URL) async {
         guard !isBusy else { return }
-        reset()
+        // A backup that is ready to share is left alone: a share or AirDrop may still be
+        // reading it. It is removed with the other temporary files at the next launch.
+        closeOpened()
         state = .reading
         let temporaryDirectory = temporaryDirectory
         do {
@@ -144,10 +146,14 @@ public final class BackupViewModel {
         var coordinationError: NSError?
         var result: Result<T, Error>?
         NSFileCoordinator().coordinate(readingItemAt: url, options: [.withoutChanges], error: &coordinationError) { readableURL in
+            guard FileManager.default.isReadableFile(atPath: readableURL.path) else {
+                result = .failure(BackupError.couldNotRead)
+                return
+            }
             result = Result { try body(readableURL) }
         }
-        if let coordinationError { throw BackupError.from(coordinationError, otherwise: .notABackup) }
-        guard let result else { throw BackupError.notABackup }
+        if let coordinationError { throw BackupError.from(coordinationError, otherwise: .couldNotRead) }
+        guard let result else { throw BackupError.couldNotRead }
         return try result.get()
     }
 }

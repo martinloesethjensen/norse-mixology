@@ -162,4 +162,30 @@ final class BackupViewModelTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: junk.path), "removed even when refused")
         XCTAssertTrue(FileManager.default.fileExists(atPath: made.path), "files outside the Inbox are never removed")
     }
+
+    // MARK: - Small fixes
+
+    func testAFileThatCannotBeReadSaysSoInsteadOfNotABackup() async throws {
+        let store = try BackupTestStore()
+        let missing = try store.scratch().appendingPathComponent("gone.nmbackup")
+        let vm = try makeViewModel(store)
+
+        await vm.open(url: missing)
+
+        XCTAssertEqual(vm.state, .failed(.couldNotRead))
+    }
+
+    func testOpeningAFileWhileABackupIsReadyKeepsTheSharedFile() async throws {
+        let store = try BackupTestStore()
+        try BackupFixtures.populate(store.container.mainContext)
+        let vm = try makeViewModel(store)
+        await vm.makeBackup()
+        guard case .ready(let shared) = vm.state else { return XCTFail("expected ready, got \(vm.state)") }
+        let valid = BackupFixtures.validManifest()
+        let other = try BackupFixtures.archive(manifest: BackupFixtures.encoded(valid.manifest), files: valid.files, in: try store.scratch())
+
+        await vm.open(url: other)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: shared.path), "a share or AirDrop may still be reading it")
+    }
 }
