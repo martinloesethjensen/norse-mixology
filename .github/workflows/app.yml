@@ -45,7 +45,7 @@ jobs:
             {
               echo "### Project drift"
               echo '```'
-              git diff --stat -- ios/NorseMixology.xcodeproj; git diff -- ios/NorseMixology.xcodeproj | base64 | sed "s/^/DRIFTB64 /" >&2
+              git diff --stat -- ios/NorseMixology.xcodeproj
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
