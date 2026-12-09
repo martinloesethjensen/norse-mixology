@@ -15,7 +15,10 @@ struct IngredientRowView: View {
     /// Set only for a missing *required* ingredient: toggles it on the shopping list.
     var onAddToList: (() -> Void)? = nil
     var isListed = false
+    /// The recipe screen's "Makes" stepper; amounts are multiplied by it.
+    var servings = 1
 
+    @AppStorage(VolumeUnit.storageKey) private var volumeUnit: VolumeUnit = .ml
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isExpanded = false
     @ScaledMetric(relativeTo: .headline) private var iconWidth: CGFloat = 22
@@ -138,9 +141,9 @@ struct IngredientRowView: View {
         .accessibilityValue(accessibilityStatus)
     }
 
-    /// "60ml, freshly squeezed · optional"
+    /// "60ml, freshly squeezed · optional" (or "2 oz, …", scaled for the batch)
     private var detailLine: String {
-        var parts = [ingredient.amount]
+        var parts = [AmountFormatter.display(ingredient, servings: servings, volume: volumeUnit)]
         if let preparation = ingredient.preparation, !preparation.isEmpty {
             parts.append(preparation)
         }

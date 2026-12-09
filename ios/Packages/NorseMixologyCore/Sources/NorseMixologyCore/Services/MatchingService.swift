@@ -1,10 +1,18 @@
 import Foundation
 
-/// Parses a leading `"<number>ml"` amount into millilitres, used only to
-/// pick the "base" spirit among several in a recipe (see `RoleDerivation`).
-/// Amounts that aren't `ml`-denominated (dashes, "top", garnish counts)
-/// return `nil` and are never treated as the base.
+/// An ingredient's volume in millilitres, used only to pick the "base"
+/// spirit among several in a recipe (see `RoleDerivation`). Uses the
+/// structured `quantity`/`unit` when present, else parses a leading
+/// `"<number>ml"` from `amount`. Amounts that aren't `ml`-denominated
+/// (dashes, "top", garnish counts) return `nil` and are never the base.
 enum AmountParsing {
+    static func milliliters(of ingredient: RecipeIngredient) -> Double? {
+        if let unit = ingredient.unit {
+            return unit == .ml ? ingredient.quantity : nil
+        }
+        return milliliters(from: ingredient.amount)
+    }
+
     static func milliliters(from amount: String) -> Double? {
         guard let range = amount.range(of: #"^\s*[0-9]+(\.[0-9]+)?\s*ml"#, options: .regularExpression) else {
             return nil
@@ -24,11 +32,11 @@ public enum RoleDerivation {
 
         switch categoryName {
         case "Spirit":
-            guard let myMl = AmountParsing.milliliters(from: ingredient.amount) else { return .modifier }
+            guard let myMl = AmountParsing.milliliters(of: ingredient) else { return .modifier }
             let otherSpiritMl = recipe.ingredients.compactMap { other -> Double? in
                 guard let otherStyle = index.stylesById[other.ingredientStyleId],
                       index.categoryName(for: otherStyle) == "Spirit" else { return nil }
-                return AmountParsing.milliliters(from: other.amount)
+                return AmountParsing.milliliters(of: other)
             }
             let maxMl = otherSpiritMl.max() ?? myMl
             return myMl >= maxMl ? .base : .modifier

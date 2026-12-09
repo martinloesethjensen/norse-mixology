@@ -4,7 +4,7 @@ import GRDB
 /// `PRAGMA user_version`; bump it whenever these statements change — the
 /// bootstrap rebuilds any database whose version differs.
 enum CatalogSchema {
-    static let version = 1
+    static let version = 2
 
     /// The nine 0–1 flavour dimensions, then `abv` (not range-checked).
     static let profileColumns = ["sweetness", "bitterness", "smokiness", "citrus", "floral",
@@ -70,6 +70,8 @@ enum CatalogSchema {
               position INTEGER NOT NULL,
               style_id TEXT NOT NULL REFERENCES style(id),
               amount TEXT NOT NULL,
+              quantity REAL,
+              unit TEXT,
               preparation TEXT,
               is_optional INTEGER NOT NULL CHECK (is_optional IN (0, 1)),
               substitute_notes TEXT,

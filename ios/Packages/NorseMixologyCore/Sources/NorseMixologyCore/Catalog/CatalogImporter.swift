@@ -201,10 +201,11 @@ public enum CatalogImporter {
             for (position, ingredient) in recipe.ingredients.enumerated() {
                 try db.execute(
                     sql: """
-                    INSERT INTO recipe_ingredient (recipe_id, position, style_id, amount, preparation, is_optional, substitute_notes)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO recipe_ingredient (recipe_id, position, style_id, amount, quantity, unit, preparation, is_optional, substitute_notes)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     arguments: [recipe.id.uuidString, position, ingredient.ingredientStyleId.uuidString, ingredient.amount,
+                                ingredient.quantity, ingredient.unit?.rawValue,
                                 ingredient.preparation, ingredient.isOptional ? 1 : 0, ingredient.substituteNotes]
                 )
             }
