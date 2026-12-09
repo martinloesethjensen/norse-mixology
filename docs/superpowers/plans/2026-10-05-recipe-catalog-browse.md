@@ -8,6 +8,8 @@
 
 **Tech Stack:** Swift 5.9, SwiftUI (iOS 17), SwiftData, XCTest, xcodegen.
 
+**Status:** Implemented 2026-10-05.
+
 **Spec:** `docs/superpowers/specs/2026-10-04-recipe-catalog-browse-design.md`
 
 ## Global Constraints
@@ -77,7 +79,7 @@
   - `public struct CatalogEntry: Identifiable, Equatable, Sendable { id: UUID; recipe: Recipe; match: RecipeMatchResult?; substitutions: [SubstitutionDetail]; missing: [IngredientStyle]; tier: AvailabilityTier; init(recipe:match:substitutions:missing:) }`
   - `CatalogAvailability.evaluate(recipes:cabinet:index:prefs:) -> [CatalogEntry]` and `evaluate(recipes:cabinet:taxonomyCategories:prefs:)` — one entry per recipe, in catalog order.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `CatalogAvailabilityTests.swift`:
 
@@ -277,12 +279,12 @@ Append to `HardeningTests.swift`, inside the class, after `testMatchingA30ItemCa
     }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `cd ios/Packages/NorseMixologyCore && swift test --filter CatalogAvailabilityTests`
 Expected: build FAILS with `cannot find 'CatalogAvailability' in scope` / `cannot find 'CatalogEntry' in scope`.
 
-- [ ] **Step 3: Open up `resolve` (the only engine change)**
+- [x] **Step 3: Open up `resolve` (the only engine change)**
 
 In `MatchingService.swift` change exactly two declarations:
 
@@ -300,7 +302,7 @@ Add one doc line above `static func resolve(`:
     /// Internal (not private) so `CatalogAvailability` reuses the exact same per-ingredient rule.
 ```
 
-- [ ] **Step 4: Create `Models/CatalogEntry.swift`**
+- [x] **Step 4: Create `Models/CatalogEntry.swift`**
 
 ```swift
 import Foundation
@@ -340,7 +342,7 @@ public struct CatalogEntry: Identifiable, Equatable, Sendable {
 }
 ```
 
-- [ ] **Step 5: Create `Services/CatalogAvailability.swift`**
+- [x] **Step 5: Create `Services/CatalogAvailability.swift`**
 
 ```swift
 import Foundation
@@ -428,19 +430,19 @@ public enum CatalogAvailability {
 }
 ```
 
-- [ ] **Step 6: Run the tests to verify they pass**
+- [x] **Step 6: Run the tests to verify they pass**
 
 Run: `cd ios/Packages/NorseMixologyCore && swift test --filter 'CatalogAvailabilityTests|HardeningTests'`
 Expected: PASS (all `CatalogAvailabilityTests` + `HardeningTests`, including the new budget test).
 
 If `testLastWordIsMissingOnlyGreenChartreuse` fails because a substitute covers Green Chartreuse, print `lastWord.substitutions` and pick another herbal-liqueur recipe from `Alaska`, `Naked and Famous`, `Widow's Kiss` — do **not** change the engine.
 
-- [ ] **Step 7: Run the full suite (engine regression check)**
+- [x] **Step 7: Run the full suite (engine regression check)**
 
 Run: `cd ios/Packages/NorseMixologyCore && swift test 2>&1 | tail -3`
 Expected: `Executed 166 tests, with 0 failures` (153 baseline + 12 + 1).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add ios/Packages/NorseMixologyCore
@@ -466,7 +468,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - `public struct RecipeFilterOptions: Equatable, Sendable { tags: [String]; baseFamilies: [FamilyOption]; glassTypes: [GlassType]; methods: [Method]; difficulties: [Difficulty]; init(recipes:index:); static let empty }`, `public struct FamilyOption: Hashable, Sendable { id: UUID; name: String }`.
   - `extension GroupedMatchResults { func filtered(by: RecipeFilter, index: TaxonomyIndex) -> GroupedMatchResults }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `RecipeFilterTests.swift`:
 
@@ -620,12 +622,12 @@ final class RecipeFilterTests: XCTestCase {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `cd ios/Packages/NorseMixologyCore && swift test --filter RecipeFilterTests`
 Expected: build FAILS with `cannot find type 'RecipeFilter' in scope`.
 
-- [ ] **Step 3: Create `Models/RecipeFilter.swift`**
+- [x] **Step 3: Create `Models/RecipeFilter.swift`**
 
 ```swift
 import Foundation
@@ -792,12 +794,12 @@ public extension GroupedMatchResults {
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd ios/Packages/NorseMixologyCore && swift test --filter RecipeFilterTests`
 Expected: PASS (15 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add ios/Packages/NorseMixologyCore
@@ -822,7 +824,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - `public struct GroupedAvailability: Equatable, Sendable { ready, missing1, missing2, missing3Plus: [CatalogEntry]; init(entries:profile:); isEmpty; entries(in: AvailabilityTier) -> [CatalogEntry]; allIds: [UUID]; filtered(by: RecipeFilter, index: TaxonomyIndex) -> GroupedAvailability; static let empty }`.
   - `public struct RecipeBrowseState: Equatable, Sendable { enum Mode: String, CaseIterable { canMake, all }; var mode: Mode; var filter: RecipeFilter; init(mode:filter:) }`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `GroupedAvailabilityTests.swift`:
 
@@ -917,12 +919,12 @@ final class GroupedAvailabilityTests: XCTestCase {
 }
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `cd ios/Packages/NorseMixologyCore && swift test --filter GroupedAvailabilityTests`
 Expected: build FAILS with `cannot find 'GroupedAvailability' in scope`.
 
-- [ ] **Step 3: Extract the taste-sorting rule in `TasteRanking.swift`**
+- [x] **Step 3: Extract the taste-sorting rule in `TasteRanking.swift`**
 
 Replace the whole `reorder` function with these three functions (behaviour of `reorder` is unchanged; `TasteRankingTests` guard it):
 
@@ -949,7 +951,7 @@ Replace the whole `reorder` function with these three functions (behaviour of `r
     }
 ```
 
-- [ ] **Step 4: Create `Models/GroupedAvailability.swift`**
+- [x] **Step 4: Create `Models/GroupedAvailability.swift`**
 
 ```swift
 import Foundation
@@ -1036,17 +1038,17 @@ public struct RecipeBrowseState: Equatable, Sendable {
 }
 ```
 
-- [ ] **Step 5: Run tests to verify they pass**
+- [x] **Step 5: Run tests to verify they pass**
 
 Run: `cd ios/Packages/NorseMixologyCore && swift test --filter 'GroupedAvailabilityTests|TasteRankingTests'`
 Expected: PASS (6 new + all existing `TasteRankingTests`).
 
-- [ ] **Step 6: Full suite**
+- [x] **Step 6: Full suite**
 
 Run: `cd ios/Packages/NorseMixologyCore && swift test 2>&1 | tail -3`
 Expected: `Executed 187 tests, with 0 failures`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add ios/Packages/NorseMixologyCore
@@ -1069,7 +1071,7 @@ The recipe screen will add to the cabinet, so Cabinet and Recipes must share one
 **Interfaces:**
 - Produces: `CabinetViewModel` available app-wide via `@Environment(CabinetViewModel.self)`; existing API `items`, `add(_:taxonomyStore:brand:)`, `contains(styleId:)`, `remove(_:)`, `refresh()` unchanged.
 
-- [ ] **Step 1: Create the view model at the app root**
+- [x] **Step 1: Create the view model at the app root**
 
 In `NorseMixologyApp.swift`, add a stored property under `favouritesViewModel`:
 
@@ -1091,7 +1093,7 @@ In `body`, after `.environment(favouritesViewModel)`:
 
 Update the comment above the container creation to: `// so the app-wide FavouritesViewModel and CabinetViewModel can share its main context.`
 
-- [ ] **Step 2: Use it in `CabinetView`**
+- [x] **Step 2: Use it in `CabinetView`**
 
 Replace `@State private var viewModel: CabinetViewModel?` with:
 
@@ -1119,7 +1121,7 @@ Replace the sheet body `if let viewModel { AddIngredientView(...) }` with:
 
 Keep `@Environment(\.modelContext)` — `findRecipesButton` still uses it.
 
-- [ ] **Step 3: Fix the `ContentView` preview**
+- [x] **Step 3: Fix the `ContentView` preview**
 
 In the `#Preview` in `ContentView.swift`, after `.environment(FavouritesViewModel(modelContext: container.mainContext))` add:
 
@@ -1127,16 +1129,16 @@ In the `#Preview` in `ContentView.swift`, after `.environment(FavouritesViewMode
             .environment(CabinetViewModel(modelContext: container.mainContext))
 ```
 
-- [ ] **Step 4: Build**
+- [x] **Step 4: Build**
 
 Run: `cd ios && xcodebuild -project NorseMixology.xcodeproj -scheme NorseMixology -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build 2>&1 | tail -3`
 Expected: `** BUILD SUCCEEDED **`
 
-- [ ] **Step 5: Smoke test on the simulator**
+- [x] **Step 5: Smoke test on the simulator**
 
 Use `mcp__Claude_Code_iOS_Simulator__control` (`attach`, then `launch` the built `.app` from DerivedData). Cabinet tab: add London Dry Gin → it appears; swipe-delete it → it disappears; switch to Recipes and back → list unchanged. Screenshot for the record.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add ios/NorseMixology
@@ -1162,7 +1164,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - `func clearSelectionIfHidden()`
   - existing `refresh(context:taxonomyStore:)`, `refresh(cabinet:taxonomyStore:)`, `grouped`, `cabinetStyleIds`, `selectedRecipeID`, reveal API unchanged.
 
-- [ ] **Step 1: Add the new state**
+- [x] **Step 1: Add the new state**
 
 Below `var selectedRecipeID: UUID?` add:
 
@@ -1208,7 +1210,7 @@ Below `var selectedRecipeID: UUID?` add:
 
 Delete the old `selectedRecipe` computed property (Task 6 switches its only caller to `selectedEntry`).
 
-- [ ] **Step 2: Compute entries in `refresh(cabinet:taxonomyStore:)`**
+- [x] **Step 2: Compute entries in `refresh(cabinet:taxonomyStore:)`**
 
 Replace the tail of `refresh(cabinet:taxonomyStore:)` — from `results = newResults` to the end of the function — with:
 
@@ -1229,7 +1231,7 @@ Replace the tail of `refresh(cabinet:taxonomyStore:)` — from `results = newRes
         clearSelectionIfHidden()
 ```
 
-- [ ] **Step 3: Build**
+- [x] **Step 3: Build**
 
 Run: `cd ios && xcodebuild -project NorseMixology.xcodeproj -scheme NorseMixology -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build 2>&1 | grep -E 'error:|BUILD'`
 Expected: one error in `RecipeBrowserView.swift` — `value of type 'RecipeBrowserViewModel' has no member 'selectedRecipe'`. That caller is replaced in Task 6; to keep this task's commit building, change that line now to:
@@ -1240,7 +1242,7 @@ Expected: one error in `RecipeBrowserView.swift` — `value of type 'RecipeBrows
 
 Re-run the build. Expected: `** BUILD SUCCEEDED **`
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add ios/NorseMixology
@@ -1267,7 +1269,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Consumes: everything Task 5 produces; `RecipeResultsList` and its `Interaction` enum (existing); `RecipeDetailView(result:cabinetStyleIds:)` (existing — Task 7 switches to the entry initialiser).
 - Produces: `RecipeFilter.Criterion.label(familyNamesById:) -> String` (app extension, in `BrowseHeader.swift`), `CatalogList(grouped:interaction:onRefresh:)`, `NoMatchingRecipesView(onClear:)`.
 
-- [ ] **Step 1: `FlowLayout.swift`** — wraps chips onto new lines instead of truncating
+- [x] **Step 1: `FlowLayout.swift`** — wraps chips onto new lines instead of truncating
 
 ```swift
 import SwiftUI
@@ -1321,7 +1323,7 @@ struct FlowLayout: Layout {
 }
 ```
 
-- [ ] **Step 2: `BrowseHeader.swift`** — mode picker + active filter chips
+- [x] **Step 2: `BrowseHeader.swift`** — mode picker + active filter chips
 
 ```swift
 import SwiftUI
@@ -1391,7 +1393,7 @@ struct BrowseHeader: View {
 }
 ```
 
-- [ ] **Step 3: `RecipeFilterSheet.swift`**
+- [x] **Step 3: `RecipeFilterSheet.swift`**
 
 ```swift
 import SwiftUI
@@ -1474,7 +1476,7 @@ struct RecipeFilterSheet: View {
 }
 ```
 
-- [ ] **Step 4: `CatalogRowView.swift`** — compact row
+- [x] **Step 4: `CatalogRowView.swift`** — compact row
 
 ```swift
 import SwiftUI
@@ -1543,7 +1545,7 @@ struct CatalogRowView: View {
 }
 ```
 
-- [ ] **Step 5: `CatalogList.swift`**
+- [x] **Step 5: `CatalogList.swift`**
 
 ```swift
 import SwiftUI
@@ -1610,7 +1612,7 @@ struct CatalogList: View {
 }
 ```
 
-- [ ] **Step 6: `NoMatchingRecipesView.swift`**
+- [x] **Step 6: `NoMatchingRecipesView.swift`**
 
 ```swift
 import SwiftUI
@@ -1634,7 +1636,7 @@ struct NoMatchingRecipesView: View {
 }
 ```
 
-- [ ] **Step 7: Rewrite `RecipeBrowserView.swift`**
+- [x] **Step 7: Rewrite `RecipeBrowserView.swift`**
 
 ```swift
 import SwiftUI
@@ -1769,7 +1771,7 @@ struct RecipeBrowserView: View {
 }
 ```
 
-- [ ] **Step 8: Register the new files and build**
+- [x] **Step 8: Register the new files and build**
 
 Run:
 ```bash
@@ -1784,7 +1786,7 @@ grep -oE 'SwiftCompile normal [^ ]+ [^ ]*(FlowLayout|BrowseHeader|RecipeFilterSh
 ```
 Expected: `** BUILD SUCCEEDED **` and `6` (every new file compiled). If the count is lower, the file is missing from the target — re-run `xcodegen generate`.
 
-- [ ] **Step 9: Simulator check**
+- [x] **Step 9: Simulator check**
 
 Launch on iPhone 17 Pro (`mcp__Claude_Code_iOS_Simulator__control`). With a cabinet of London Dry Gin + Lime Juice + Raspberry Liqueur:
 1. Recipes tab shows the Can make | All recipes picker; Can make looks exactly as before.
@@ -1795,7 +1797,7 @@ Launch on iPhone 17 Pro (`mcp__Claude_Code_iOS_Simulator__control`). With a cabi
 6. Kill and relaunch → mode is still All recipes; search and filters are empty.
 Screenshot steps 2 and 5.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add ios/NorseMixology ios/NorseMixology.xcodeproj
@@ -1817,7 +1819,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Consumes: `CatalogEntry` (Task 1), `CabinetViewModel` from the environment (Task 4), `RecipeBrowserViewModel.refresh(cabinet:taxonomyStore:)` and `entry(for:)` (Task 5), existing `AddIngredientConfirmationView(style:cabinetViewModel:taxonomyStore:onAdded:)`.
 - Produces: `RecipeDetailView(entry: CatalogEntry, cabinetStyleIds: Set<UUID>)`; `IngredientRowView(..., onAdd: (() -> Void)?)`.
 
-- [ ] **Step 1: Add the button to `IngredientRowView`**
+- [x] **Step 1: Add the button to `IngredientRowView`**
 
 Add under `let substitute: SubstitutionDetail?`:
 
@@ -1849,7 +1851,7 @@ Replace the `else { rowContent(substitute: nil) }` branch at the end of `body` w
 
 (The button sits outside `rowContent`, whose `.accessibilityElement(children: .combine)` would otherwise swallow it.)
 
-- [ ] **Step 2: Entry initialiser and stored substitutions in `RecipeDetailView`**
+- [x] **Step 2: Entry initialiser and stored substitutions in `RecipeDetailView`**
 
 Replace the stored properties and both initialisers (lines 11–31: `let recipe` … `private var substitutions`) with:
 
@@ -1900,7 +1902,7 @@ Update the type's doc comment last paragraph to: ``/// `match` is `nil` for a re
 
 Note: the substitution callout already keys off `!substitutions.isEmpty`, so an unmakeable recipe with a working substitute now shows the callout too — intended.
 
-- [ ] **Step 3: Wire the add button in `ingredientsSection`**
+- [x] **Step 3: Wire the add button in `ingredientsSection`**
 
 Replace the `ForEach(...) { row in IngredientRowView(...) }` with:
 
@@ -1918,7 +1920,7 @@ Replace the `ForEach(...) { row in IngredientRowView(...) }` with:
                 }
 ```
 
-- [ ] **Step 4: The add sheet, haptic and announcement**
+- [x] **Step 4: The add sheet, haptic and announcement**
 
 Add after the `.toolbar { ... }` modifier in `body`:
 
@@ -1934,7 +1936,7 @@ Add after the `.toolbar { ... }` modifier in `body`:
         .sensoryFeedback(.success, trigger: addedCount)
 ```
 
-- [ ] **Step 5: Use the entry initialiser in the browser**
+- [x] **Step 5: Use the entry initialiser in the browser**
 
 In `RecipeBrowserView.swift`, replace the body of `detail(for:)` with:
 
@@ -1948,12 +1950,12 @@ In `RecipeBrowserView.swift`, replace the body of `detail(for:)` with:
 
 Because `detail(for:)` re-reads the entry from the observed view model, the open screen updates in place after an add (row turns exact, header badge changes).
 
-- [ ] **Step 6: Build**
+- [x] **Step 6: Build**
 
 Run: `cd ios && xcodebuild -project NorseMixology.xcodeproj -scheme NorseMixology -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build 2>&1 | tail -1`
 Expected: `** BUILD SUCCEEDED **`
 
-- [ ] **Step 7: Simulator check (spec §5 end-to-end)**
+- [x] **Step 7: Simulator check (spec §5 end-to-end)**
 
 Cabinet: London Dry Gin, Lime Juice, Raspberry Liqueur. Then:
 1. Recipes → All recipes → search "chartreuse" → open **Last Word**: Green Chartreuse row is unavailable with a ⊕ button; header pill "Missing ingredients".
@@ -1966,7 +1968,7 @@ Cabinet: London Dry Gin, Lime Juice, Raspberry Liqueur. Then:
 8. Repeat 1–4 on **iPad Pro 11-inch (M5)**: split view; after the add, the detail pane updates and the selection stays.
 Screenshot steps 1, 3 and 5.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add ios/NorseMixology
@@ -1984,7 +1986,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Modify: `NORSE_MIXOLOGY_BUILD.md` (new section after "iOS taste profile & onboarding (Phase 11)")
 - Modify: `docs/superpowers/specs/2026-10-04-recipe-catalog-browse-design.md` (amendments)
 
-- [ ] **Step 1: Sync the String Catalog**
+- [x] **Step 1: Sync the String Catalog**
 
 Run: `cd ios && scripts/sync-strings.sh`
 Expected: `Synced NorseMixology/Localizable.xcstrings`. Then `git diff --stat ios/NorseMixology/Localizable.xcstrings` shows additions; spot-check that "All recipes", "No recipes match", "Add %@ to cabinet" and "Needs %@" are present:
@@ -1994,7 +1996,7 @@ grep -c -E '"(All recipes|No recipes match|Add %@ to cabinet|Needs %@)"' ios/Nor
 ```
 Expected: `4`.
 
-- [ ] **Step 2: Add the build-reference section**
+- [x] **Step 2: Add the build-reference section**
 
 Insert into `NORSE_MIXOLOGY_BUILD.md`, directly before `## Design System — "Modern Neon Bar"`:
 
@@ -2010,14 +2012,14 @@ Insert into `NORSE_MIXOLOGY_BUILD.md`, directly before `## Design System — "Mo
 - **Android parity:** not ported (Android paused). A port needs the same "Ready ⇔ engine result" rule.
 ```
 
-- [ ] **Step 3: Amend the spec to match what was built**
+- [x] **Step 3: Amend the spec to match what was built**
 
 In the spec:
 - §2 `RecipeFilter` block: replace the `tags/strengths/baseFamilyIds/glassTypes/methods/difficulties` properties with `query` + `criteria: [Criterion]` (`tag`, `strength`, `baseFamily`, `glass(GlassType)`, `method(Method)`, `difficulty(Difficulty)`) and `toggle/remove/contains/clear`; note glass/method/difficulty use the existing enums, not strings.
 - §5 Simulator verification: replace "search "violette" → open Aviation → Add Crème de violette" with "cabinet London Dry Gin + Lime Juice + Raspberry Liqueur → search "chartreuse" → open Last Word → Add Green Chartreuse" (the bundled Aviation uses raspberry liqueur).
 - Set **Status:** to `Implemented 2026-10-05`.
 
-- [ ] **Step 4: Final verification**
+- [x] **Step 4: Final verification**
 
 Run: `cd ios/Packages/NorseMixologyCore && swift test 2>&1 | tail -3`
 Expected: `Executed 187 tests, with 0 failures`.
@@ -2027,7 +2029,7 @@ Expected: `** BUILD SUCCEEDED **`
 
 Simulator, Reduce Motion on (Settings → Accessibility → Motion) and largest Dynamic Type: All recipes and the filter sheet render without truncated chips; adding an ingredient does not animate tier moves.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add ios/NorseMixology/Localizable.xcstrings NORSE_MIXOLOGY_BUILD.md docs/superpowers/specs/2026-10-04-recipe-catalog-browse-design.md
