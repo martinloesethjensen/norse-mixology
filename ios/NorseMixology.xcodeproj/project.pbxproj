@@ -56,6 +56,7 @@
 		BB79D1CE278FBCB24F5CD933 /* FloatingIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5EDD9D302E90D6B589516B9 /* FloatingIcon.swift */; };
 		BFC6D679F8779ECF35DCCF08 /* IngredientDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 767F774D22633E5B2870C159 /* IngredientDetailView.swift */; };
 		C5940F6141D2AE1B297EAA12 /* RecipeDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD92DFCDB0DBB7D772E13274 /* RecipeDetailView.swift */; };
+		C91A1EB063EFC4E48258BF37 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4562ED4B259C5F9085CF3048 /* PrivacyInfo.xcprivacy */; };
 		C9785288354CA25531D0A048 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8690FC3511DF012245BEE1C /* DesignTokens.swift */; };
 		D1189A1F5A79E6C25E887107 /* UndoToast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A3E9EC6F2408FA5B5E9032E /* UndoToast.swift */; };
 		D11A4FF34C8FC0A1C08FB469 /* AddIngredientViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB9F51908C3BBE04BA95C93 /* AddIngredientViewModel.swift */; };
@@ -88,6 +89,7 @@
 		3220C27E0E6E6FC75816A15E /* CabinetViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CabinetViewModel.swift; sourceTree = "<group>"; };
 		42E6E34FCAAB425F5DFF3291 /* ActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityView.swift; sourceTree = "<group>"; };
 		4370B1935E7E009D1EEB9B06 /* ShoppingItemRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingItemRow.swift; sourceTree = "<group>"; };
+		4562ED4B259C5F9085CF3048 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		473AAF5A5DE39416F1FE4E0A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		509B4A40E66B86CFA6F37205 /* RecipeBrowserViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeBrowserViewModel.swift; sourceTree = "<group>"; };
 		53BBAA3C3929CC32B7BA3E93 /* CatalogList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogList.swift; sourceTree = "<group>"; };
@@ -168,6 +170,7 @@
 				225F46BBEE893F2C52A5E369 /* ContentView.swift */,
 				92778BA510F5F5EDE1FD96B8 /* Localizable.xcstrings */,
 				D40BFB481FBF6BE13016628E /* NorseMixologyApp.swift */,
+				4562ED4B259C5F9085CF3048 /* PrivacyInfo.xcprivacy */,
 				5028564AB6C466E898F7931B /* Cabinet */,
 				120D8F97F9284633BF65AC89 /* Catalog */,
 				891043505758285A55EBCDA7 /* Components */,
@@ -376,6 +379,7 @@
 			files = (
 				F650EC28DB369D60879B9AA0 /* Assets.xcassets in Resources */,
 				B2C6DEBC4B058D4B1EB27126 /* Localizable.xcstrings in Resources */,
+				C91A1EB063EFC4E48258BF37 /* PrivacyInfo.xcprivacy in Resources */,
 				0564C983C15A5299DB930E97 /* manifest.json in Resources */,
 				50606B2D570B3677D4FAAD32 /* recipes.json in Resources */,
 				1787323C2E036E7F1BF5E69A /* taxonomy.json in Resources */,
@@ -477,7 +481,7 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -510,7 +514,7 @@
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};

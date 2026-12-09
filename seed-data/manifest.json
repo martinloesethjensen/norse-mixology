@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "48c3086b",
-  "generatedAt": "2026-10-06T20:28:35Z",
+  "contentVersion": "f018a118",
+  "generatedAt": "2026-12-09T19:07:20Z",
   "taxonomy": {
     "path": "taxonomy.323264b0.json",
     "sha256": "323264b024fdbb21db38fb633abd8e2e154522f654f9399449ce734f77569f59",
     "bytes": 106344
   },
   "recipes": {
-    "path": "recipes.90093deb.json",
-    "sha256": "90093debcec103daf75e917e9adaf87c99634f26443f839742c544f0da7ec3c9",
-    "bytes": 310373
+    "path": "recipes.bde8f3e0.json",
+    "sha256": "bde8f3e0d98b68ab14d1055f023dae12a5fc63f079bf77b88e2a1097c0890e76",
+    "bytes": 310382
   }
 }

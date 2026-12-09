@@ -202,4 +202,19 @@ final class BackupMergerTests: XCTestCase {
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<RecipePhoto>()), 0)
         XCTAssertEqual(try ModelContext(target.container).fetchCount(FetchDescriptor<RecipeTake>()), 0)
     }
+
+    func testPhotosForARecipeWithoutATakeAreNotCountedAsRatings() throws {
+        let store = try BackupTestStore()
+        var photoOnly = BackupFixtures.validManifest()
+        photoOnly.manifest.takes = []
+        let backup = try opened(photoOnly.manifest, files: photoOnly.files, in: store)
+        defer { backup.close() }
+
+        let result = try BackupMerger.merge(backup, into: ModelContext(store.container))
+
+        XCTAssertEqual(result.photosAdded, 1)
+        XCTAssertEqual(result.takesAdded, 0, "the take that holds the photos is not a rating or note")
+        XCTAssertFalse(result.isEmpty)
+        XCTAssertNotNil(RecipeTakeService.take(for: photoOnly.manifest.photos[0].recipeId, context: ModelContext(store.container)))
+    }
 }

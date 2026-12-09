@@ -9,6 +9,7 @@ struct CatalogRowView: View {
     @Environment(FavouritesViewModel.self) private var favourites
     @Environment(RecipeTakeViewModel.self) private var take
     @Environment(RecipeBrowserViewModel.self) private var browser
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -19,6 +20,9 @@ struct CatalogRowView: View {
                 Text(entry.recipe.name)
                     .dsText(.heading)
                     .foregroundStyle(DesignTokens.textPrimary)
+                if let stars = take.ratings[entry.recipe.id], dynamicTypeSize.isAccessibilitySize {
+                    RatingStars(rating: stars)
+                }
                 statusText
                     .dsText(.body)
                     .foregroundStyle(statusColor)
@@ -27,7 +31,7 @@ struct CatalogRowView: View {
                 TakeMarkers(recipeId: entry.recipe.id)
             }
             Spacer(minLength: 8)
-            if let stars = take.ratings[entry.recipe.id] {
+            if let stars = take.ratings[entry.recipe.id], !dynamicTypeSize.isAccessibilitySize {
                 RatingStars(rating: stars)
             }
             if favourites.isFavourited(entry.recipe.id) {

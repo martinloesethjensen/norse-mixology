@@ -9,6 +9,8 @@ public enum BackupError: Error, Equatable, Sendable {
     /// An archive with a broken manifest, a missing or unsafe photo path, or invalid values.
     case damaged
     case outOfSpace
+    /// The file could not be read at all (e.g. an iCloud Drive file that could not be downloaded, or it is gone).
+    case couldNotRead
     /// Writing the backup failed for a reason other than space.
     case exportFailed
     /// The restore could not be saved; it was rolled back, so nothing changed.

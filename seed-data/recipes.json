@@ -3291,9 +3291,9 @@
     "imageURL": null
   },
   {
-    "id": "8e8cc766-a738-5aa7-b0c5-07872048127c",
-    "name": "Dark 'n' Stormy",
-    "description": "Dark rum and spicy ginger beer.",
+    "id": "564fe919-edeb-5268-9498-0d2d72d54a90",
+    "name": "Stormy Highball",
+    "description": "Dark rum floated on spicy ginger beer.",
     "glassType": "highball",
     "method": "build",
     "ingredients": [
@@ -8796,8 +8796,8 @@
     "imageURL": null
   },
   {
-    "id": "f2e96480-2c92-5e18-9554-ecb3186af8c6",
-    "name": "Bacardi Cocktail",
+    "id": "d79fc73c-b649-5ec4-a93b-1c977c30fa34",
+    "name": "Rum Grenadine Sour",
     "description": "A pink, lime-forward Daiquiri variant.",
     "glassType": "coupe",
     "method": "shake",

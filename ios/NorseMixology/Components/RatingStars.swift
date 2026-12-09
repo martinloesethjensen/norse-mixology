@@ -34,6 +34,7 @@ struct StarGlyph: View {
 
 /// The user's rating, read-only: five stars, filled up to the rating in half-star steps. One
 /// accessibility element (label "Your rating", value "4.5 of 5"). Interactive rating is `StarRatingControl`.
+/// The glyphs stop growing at xxLarge so they never crowd out the text beside them.
 struct RatingStars: View {
     let rating: Double
     var font: Font = .caption
@@ -45,6 +46,7 @@ struct RatingStars: View {
                     .font(font)
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Your rating")
         .accessibilityValue("\(rating.ratingText) of 5")
