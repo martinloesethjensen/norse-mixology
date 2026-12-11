@@ -2,6 +2,9 @@ name: NorseMixology
 options:
   bundleIdPrefix: dev.martinloeseth
   developmentLanguage: en
+  # Pinned so LastUpgradeCheck in the committed project doesn't change with
+  # XcodeGen's default (2.49 moved it from 1430 to 1600 and tripped the drift check).
+  xcodeVersion: "14.3"
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true

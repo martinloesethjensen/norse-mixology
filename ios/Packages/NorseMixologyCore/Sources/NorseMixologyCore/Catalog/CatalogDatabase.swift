@@ -46,7 +46,7 @@ public enum CatalogDatabase {
         let spice: Double, herbal: Double, fruity: Double, oaky: Double, abv: Double
     }
     private struct IngredientRow: SnakeCaseRecord {
-        let recipeId: String, styleId: String, amount: String, preparation: String?, isOptional: Int, substituteNotes: String?
+        let recipeId: String, styleId: String, amount: String, quantity: Double?, unit: String?, preparation: String?, isOptional: Int, substituteNotes: String?
     }
     private struct StepRow: SnakeCaseRecord { let recipeId: String; let text: String }
     private struct TagRow: SnakeCaseRecord { let recipeId: String; let tag: String }
@@ -106,7 +106,7 @@ public enum CatalogDatabase {
         let recipeColumns = (["id", "name", "description", "glass_type", "method", "difficulty", "image_url"] + CatalogSchema.profileColumns).joined(separator: ", ")
         let recipeRows = try RecipeRow.fetchAll(db, sql: "SELECT \(recipeColumns) FROM recipe ORDER BY sort_order")
         let ingredientRows = try IngredientRow.fetchAll(db, sql: """
-            SELECT recipe_id, style_id, amount, preparation, is_optional, substitute_notes
+            SELECT recipe_id, style_id, amount, quantity, unit, preparation, is_optional, substitute_notes
             FROM recipe_ingredient ORDER BY recipe_id, position
             """)
         let stepRows = try StepRow.fetchAll(db, sql: "SELECT recipe_id, text FROM recipe_step ORDER BY recipe_id, position")
@@ -114,8 +114,9 @@ public enum CatalogDatabase {
 
         var ingredients: [String: [RecipeIngredient]] = [:]
         for row in ingredientRows {
+            let (quantity, unit) = RecipeIngredient.validated(quantity: row.quantity, unit: row.unit.flatMap(IngredientUnit.init(rawValue:)))
             ingredients[row.recipeId, default: []].append(RecipeIngredient(
-                ingredientStyleId: try uuid(row.styleId), amount: row.amount, preparation: row.preparation,
+                ingredientStyleId: try uuid(row.styleId), amount: row.amount, quantity: quantity, unit: unit, preparation: row.preparation,
                 isOptional: row.isOptional != 0, substituteNotes: row.substituteNotes
             ))
         }

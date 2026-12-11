@@ -25,6 +25,8 @@ struct RecipeDetailView: View {
     @State private var heartIsPulsing = false
     @State private var addingStyle: IngredientStyle?
     @State private var addedCount = 0
+    /// How many drinks the ingredient amounts are for. Resets when the screen closes.
+    @State private var servings = 1
     @ScaledMetric(relativeTo: .caption) private var stepBadgeSize: CGFloat = 22
 
     /// Favourites: no add buttons (out of scope for this release).
@@ -208,7 +210,17 @@ struct RecipeDetailView: View {
 
     private var ingredientsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Ingredients")
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    sectionHeading("Ingredients")
+                    Spacer()
+                    servingsStepper
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    sectionHeading("Ingredients")
+                    servingsStepper
+                }
+            }
             if missingStyles.count >= 2 {
                 let unlisted = missingStyles.filter { !shopping.contains(styleId: $0.id) }
                 Button {
@@ -242,11 +254,25 @@ struct RecipeDetailView: View {
                         onAdd: canAdd ? { if let style { quickAdd(style) } } : nil,
                         onAddWithBrand: canAdd ? { addingStyle = style } : nil,
                         onAddToList: canAdd ? { if let style { toggleListed(style) } } : nil,
-                        isListed: style.map { shopping.contains(styleId: $0.id) } ?? false
+                        isListed: style.map { shopping.contains(styleId: $0.id) } ?? false,
+                        servings: servings
                     )
                 }
             }
         }
+    }
+
+    /// "Makes 1" … "Makes 12": scales every amount for a batch.
+    private var servingsStepper: some View {
+        Stepper(value: $servings, in: AmountFormatter.servingsRange) {
+            Text("Makes \(servings)")
+                .dsText(.body)
+                .foregroundStyle(DesignTokens.textSecondary)
+                .monospacedDigit()
+        }
+        .fixedSize()
+        .accessibilityLabel("Number of drinks")
+        .accessibilityValue("\(servings)")
     }
 
     // MARK: - Substitutions
