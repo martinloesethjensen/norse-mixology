@@ -13,6 +13,7 @@ struct CabinetView: View {
 
     @Environment(CabinetViewModel.self) private var viewModel
     @State private var isPresentingAddSheet = false
+    @State private var isPresentingPantry = false
     @State private var detailItem: CabinetItem?
     @Environment(ShoppingListViewModel.self) private var shopping
     /// Remembered across launches.
@@ -74,6 +75,9 @@ struct CabinetView: View {
         .sheet(item: $detailItem) { item in
             IngredientDetailView(title: item.displayName, subtitle: item.family, profile: item.flavorProfile)
         }
+        .sheet(isPresented: $isPresentingPantry) {
+            PantrySheet()
+        }
         .sheet(isPresented: $isPresentingAddSheet) {
             AddIngredientView(cabinetViewModel: viewModel, taxonomyStore: taxonomyStore)
         }
@@ -91,9 +95,17 @@ struct CabinetView: View {
             } description: {
                 Text("Add what's in your cabinet to get started")
             } actions: {
-                Button("Add Ingredient") { isPresentingAddSheet = true }
-                    .buttonStyle(.dsPrimary)
-                    .frame(maxWidth: 280)
+                VStack(spacing: 12) {
+                    Button("Add Ingredient") { isPresentingAddSheet = true }
+                        .buttonStyle(.dsPrimary)
+                        .frame(maxWidth: 280)
+                    // Pantry staples never show in the cabinet, so point to them from here.
+                    Button("Sugar, eggs, soda water? Set up your pantry") { isPresentingPantry = true }
+                        .dsText(.body)
+                        .foregroundStyle(DesignTokens.accent)
+                        .multilineTextAlignment(.center)
+                        .frame(minHeight: 44)
+                }
             }
         } else {
             VStack(spacing: 0) {

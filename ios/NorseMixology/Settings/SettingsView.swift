@@ -33,11 +33,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    ForEach(PantryStaple.allCases) { staple in
-                        Toggle(staple.displayName, isOn: pantryBinding(for: staple))
-                            .tint(DesignTokens.accent)
-                            .listRowBackground(DesignTokens.surface)
-                    }
+                    PantryChecklist(selection: $pantry)
                 } header: {
                     Text("Pantry")
                 } footer: {
@@ -71,6 +67,8 @@ struct SettingsView: View {
             profile = TasteProfileStore.load()
             pantry = PantryStore.load()
         }
+        // Saves on every change; the Recipes and Shopping list screens re-match when they next appear.
+        .onChange(of: pantry) { _, updated in PantryStore.save(updated) }
         .sheet(isPresented: $isRetakingQuiz) {
             TasteOnboardingView(isPresentedAsRetake: true) { updated in
                 profile = updated
@@ -79,20 +77,58 @@ struct SettingsView: View {
         }
     }
 
-    /// Saves on every change; the Recipes and Shopping list screens re-match when they next appear.
-    private func pantryBinding(for staple: PantryStaple) -> Binding<Bool> {
-        Binding(
-            get: { pantry.contains(staple) },
-            set: { isOn in
-                if isOn { pantry.insert(staple) } else { pantry.remove(staple) }
-                PantryStore.save(pantry)
-            }
-        )
-    }
-
     private var captionText: LocalizedStringKey {
         if !profile.hasCompletedOnboarding { return "You haven't taken the taste quiz yet." }
         return TasteRanking.isActive(profile) ? "Based on your taste quiz answers." : "No preference yet. Retake the quiz to set yours."
+    }
+}
+
+/// One toggle per `PantryStaple`, for use inside a `Form` or `List`. Shared by
+/// Settings, the onboarding pantry step and the Cabinet's empty state.
+struct PantryChecklist: View {
+    @Binding var selection: Set<PantryStaple>
+
+    var body: some View {
+        ForEach(PantryStaple.allCases) { staple in
+            Toggle(staple.displayName, isOn: Binding(
+                get: { selection.contains(staple) },
+                set: { isOn in
+                    if isOn { selection.insert(staple) } else { selection.remove(staple) }
+                }
+            ))
+            .tint(DesignTokens.accent)
+            .listRowBackground(DesignTokens.surface)
+        }
+    }
+}
+
+/// The pantry as a sheet, opened from the Cabinet's empty state. Saves on every change.
+struct PantrySheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var pantry = PantryStore.load()
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    PantryChecklist(selection: $pantry)
+                } footer: {
+                    Text("Recipes treat these as always in stock. They stay out of your cabinet and are never suggested to buy.")
+                        .dsText(.body)
+                        .foregroundStyle(DesignTokens.textSecondary)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .dsScreenBackground()
+            .navigationTitle("Pantry")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .onChange(of: pantry) { _, updated in PantryStore.save(updated) }
+        }
     }
 }
 

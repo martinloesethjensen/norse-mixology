@@ -17,6 +17,10 @@ struct IngredientRowView: View {
     var isListed = false
     /// The recipe screen's "Makes" stepper; amounts are multiplied by it.
     var servings = 1
+    /// Owned only through the pantry: shows a house and "Pantry" instead of the cabinet tick.
+    var isPantry = false
+    /// "1:1 sugar and hot water…", shown under pantry-made styles whether owned or not.
+    var pantryTip: String? = nil
 
     @AppStorage(VolumeUnit.storageKey) private var volumeUnit: VolumeUnit = .ml
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -91,7 +95,7 @@ struct IngredientRowView: View {
     private func rowContent(substitute: SubstitutionDetail?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: status.symbolName)
+                Image(systemName: isPantry ? "house.fill" : status.symbolName)
                     .foregroundStyle(status.color)
                     .frame(width: iconWidth)
                     .padding(.top, 1)
@@ -104,6 +108,13 @@ struct IngredientRowView: View {
                     Text(detailLine)
                         .dsText(.body)
                         .foregroundStyle(DesignTokens.textSecondary)
+
+                    if let pantryTip {
+                        Text(pantryTip)
+                            .dsText(.body)
+                            .italic()
+                            .foregroundStyle(DesignTokens.textSecondary)
+                    }
 
                     if let substitute {
                         Text("Using \(substitute.substitute.name)")
@@ -149,12 +160,13 @@ struct IngredientRowView: View {
         }
         var line = parts.joined(separator: ", ")
         if ingredient.isOptional { line += " · optional" }
+        if isPantry { line += " · Pantry" }
         return line
     }
 
     private var accessibilityStatus: String {
         switch status {
-        case .exact: return "In your cabinet"
+        case .exact: return isPantry ? "In your pantry" : "In your cabinet"
         case .substituted: return "Substituted"
         case .unavailable: return "Not in your cabinet"
         }

@@ -128,6 +128,59 @@ struct TasteOnboardingView: View {
     }
 }
 
+/// First-run step after the taste quiz (Pantry Staples spec §3, part 2):
+/// "What's usually in your kitchen?" with sugar, soda water and citrus
+/// pre-selected. Continue saves the choice; Skip leaves the pantry as it was.
+struct PantryOnboardingView: View {
+    var onFinish: () -> Void
+
+    @State private var pantry: Set<PantryStaple> = {
+        let saved = PantryStore.load()
+        return saved.isEmpty ? PantryStaple.onboardingDefaults : saved
+    }()
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                Form {
+                    Section {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("What's usually in your kitchen?")
+                                .dsText(.heading)
+                                .foregroundStyle(DesignTokens.textPrimary)
+                                .accessibilityAddTraits(.isHeader)
+                            Text("Recipes treat these as always in stock, so sours and fizzes show up as makeable. You can change this later in Settings.")
+                                .dsText(.body)
+                                .foregroundStyle(DesignTokens.textSecondary)
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+                    }
+                    Section {
+                        PantryChecklist(selection: $pantry)
+                    }
+                }
+                .scrollContentBackground(.hidden)
+
+                Button("Continue") {
+                    PantryStore.save(pantry)
+                    onFinish()
+                }
+                .buttonStyle(.dsPrimary)
+                .padding(24)
+            }
+            .dsScreenBackground()
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Skip") { onFinish() }
+                        .foregroundStyle(DesignTokens.textSecondary)
+                        .accessibilityHint("Leaves your pantry empty. You can set it up in Settings.")
+                }
+            }
+        }
+    }
+}
+
 #Preview {
     TasteOnboardingView { _ in }
 }

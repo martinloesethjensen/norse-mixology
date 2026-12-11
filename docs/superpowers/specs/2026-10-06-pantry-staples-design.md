@@ -1,7 +1,7 @@
 # Pantry Staples — Design
 
 **Date:** 2026-10-06
-**Status:** Part 1 implemented 2026-10-06 (not yet verified on a Mac). Part 2 open.
+**Status:** Part 1 implemented 2026-10-06. Part 2 implemented 2026-12-11. Neither is verified on a device yet.
 **Scope:** iOS only (Android parked, #3). Issue #5. Builds on the shopping list (B) and the substitution fixes in #1.
 
 ---
@@ -66,11 +66,22 @@ Names missing from the loaded catalog are ignored, so an over-the-air catalog ch
 - `RecipeBrowserViewModel.refresh(cabinet:)` and `FavouriteRecipeDetail` match against `Pantry.effectiveCabinet(...)`. The Recipes and Shopping list screens already refresh on appear, so a Settings change applies the next time they're shown.
 - No new app-target files, so `project.pbxproj` is untouched. New strings go into `Localizable.xcstrings` via `sync-strings.sh`.
 
-### Part 2 (next)
+### Part 2 (implemented 2026-12-11)
 
 - **Onboarding:** after the taste quiz, one "What's usually in your kitchen?" step with the same toggles, Sugar, Soda water and Lemons and limes pre-selected, and Skip.
 - **Recipe screen:** pantry-covered rows show a small "Pantry" label instead of the cabinet tick. Simple and demerara syrup rows get a one-line tip ("1:1 sugar and hot water, stirred until dissolved").
 - **Cabinet empty state:** a link to the pantry when it's empty.
+
+How it was built:
+
+- **Onboarding:** `ContentView` shows `PantryOnboardingView` (in `TasteOnboardingView.swift`) after the first-run quiz, not after a retake.
+  - It pre-selects `PantryStaple.onboardingDefaults`, or the saved pantry if one exists.
+  - Continue saves the choice. Skip leaves the stored pantry untouched.
+- **Toggles:** `PantryChecklist` (in `SettingsView.swift`) holds them and is shared by Settings, the onboarding step and `PantrySheet`. `PantrySheet` is the sheet the Cabinet's empty state opens.
+- **Recipe screen:**
+  - `Pantry.pantryOnlyStyleIds` gives the styles owned only through the pantry. Those rows show a house icon, "· Pantry" and the VoiceOver status "In your pantry".
+  - `PantryStaple.tip(forStyleNamed:)` covers simple, demerara and honey syrup. The tip shows whether or not the syrup is owned.
+- **No new files** in the app target, so `project.pbxproj` is unchanged.
 
 ---
 

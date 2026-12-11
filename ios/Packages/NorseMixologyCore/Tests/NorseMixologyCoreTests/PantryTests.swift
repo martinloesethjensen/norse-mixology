@@ -112,4 +112,36 @@ final class PantryTests: XCTestCase {
         XCTAssertFalse(suggested.isEmpty)
         XCTAssertTrue(suggested.isDisjoint(with: Pantry.styleIds(for: staples, index: index)))
     }
+
+    // MARK: - Part 2: onboarding defaults, pantry-only styles, tips
+
+    func testOnboardingDefaultsAreSugarSodaAndCitrus() {
+        XCTAssertEqual(PantryStaple.onboardingDefaults, [.sugar, .sodaWater, .lemonsAndLimes])
+    }
+
+    func testPantryOnlyStylesExcludeWhatTheCabinetHolds() throws {
+        let index = try catalog().index
+        let owned = Set(try cabinet(["Simple Syrup"], index: index).map(\.ingredientStyleId))
+        let names = Pantry.pantryOnlyStyleIds(staples: [.sugar], cabinetStyleIds: owned, index: index)
+            .compactMap { index.stylesById[$0]?.name }
+        XCTAssertEqual(Set(names), ["Demerara Syrup", "Sugar Rim"])
+        XCTAssertTrue(Pantry.pantryOnlyStyleIds(staples: [], cabinetStyleIds: owned, index: index).isEmpty)
+    }
+
+    func testSyrupsHaveATipAndOtherStylesDont() {
+        XCTAssertEqual(PantryStaple.tip(forStyleNamed: "Simple Syrup"), "1:1 sugar and hot water, stirred until dissolved.")
+        XCTAssertNotNil(PantryStaple.tip(forStyleNamed: "Demerara Syrup"))
+        XCTAssertNotNil(PantryStaple.tip(forStyleNamed: "Honey Syrup"))
+        XCTAssertNil(PantryStaple.tip(forStyleNamed: "Egg White"))
+        XCTAssertNil(PantryStaple.tip(forStyleNamed: "Bourbon"))
+    }
+
+    func testEveryTipNamesARealPantryStyle() throws {
+        let names = Set(try catalog().index.stylesById.values.map(\.name))
+        let pantryNames = Set(PantryStaple.allCases.flatMap(\.styleNames))
+        for name in ["Simple Syrup", "Demerara Syrup", "Honey Syrup"] {
+            XCTAssertTrue(names.contains(name), name)
+            XCTAssertTrue(pantryNames.contains(name), name)
+        }
+    }
 }
