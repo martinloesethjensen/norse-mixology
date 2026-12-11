@@ -28,6 +28,12 @@ public enum Pantry {
         return Set(index.stylesById.values.filter { names.contains($0.name) }.map(\.id))
     }
 
+    /// Styles that count as owned only because of the pantry, not because a
+    /// bottle is in the cabinet. The recipe screen labels these "Pantry".
+    public static func pantryOnlyStyleIds(staples: Set<PantryStaple>, cabinetStyleIds: Set<UUID>, index: TaxonomyIndex) -> Set<UUID> {
+        styleIds(for: staples, index: index).subtracting(cabinetStyleIds)
+    }
+
     /// The cabinet followed by an unsaved `CabinetItem` for every pantry style
     /// it doesn't already hold, in name order. The extra items are never
     /// inserted into SwiftData.

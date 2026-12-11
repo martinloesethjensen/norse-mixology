@@ -27,6 +27,8 @@ struct RecipeDetailView: View {
     @State private var addedCount = 0
     /// How many drinks the ingredient amounts are for. Resets when the screen closes.
     @State private var servings = 1
+    /// Read when the screen opens; Settings and the Cabinet edit the pantry elsewhere.
+    @State private var pantryStaples = PantryStore.load()
     @ScaledMetric(relativeTo: .caption) private var stepBadgeSize: CGFloat = 22
 
     /// Favourites: no add buttons (out of scope for this release).
@@ -49,6 +51,13 @@ struct RecipeDetailView: View {
         self.cabinetStyleIds = cabinetStyleIds
         self.substitutions = entry.substitutions
         self.missingStyleIds = Set(entry.missing.map(\.id))
+    }
+
+    /// Rows owned only through the pantry get a "Pantry" label instead of the cabinet tick.
+    private var pantryOnlyStyleIds: Set<UUID> {
+        Pantry.pantryOnlyStyleIds(staples: pantryStaples,
+                                  cabinetStyleIds: Set(cabinet.items.map(\.ingredientStyleId)),
+                                  index: taxonomyStore.index)
     }
 
     private var isFavourite: Bool { favourites.isFavourited(recipe.id) }
@@ -242,6 +251,7 @@ struct RecipeDetailView: View {
                 .buttonStyle(.bordered)
                 .tint(DesignTokens.accent)
             }
+            let pantryOnly = pantryOnlyStyleIds
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(RecipeAvailability.rows(for: recipe, substitutions: substitutions, cabinetStyleIds: cabinetStyleIds)) { row in
                     let style = taxonomyStore.stylesById[row.ingredient.ingredientStyleId]
@@ -255,7 +265,9 @@ struct RecipeDetailView: View {
                         onAddWithBrand: canAdd ? { addingStyle = style } : nil,
                         onAddToList: canAdd ? { if let style { toggleListed(style) } } : nil,
                         isListed: style.map { shopping.contains(styleId: $0.id) } ?? false,
-                        servings: servings
+                        servings: servings,
+                        isPantry: row.status == .exact && pantryOnly.contains(row.ingredient.ingredientStyleId),
+                        pantryTip: style.flatMap { PantryStaple.tip(forStyleNamed: $0.name) }
                     )
                 }
             }

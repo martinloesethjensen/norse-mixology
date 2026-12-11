@@ -26,6 +26,21 @@ public enum PantryStaple: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    /// Pre-selected on the onboarding pantry step (spec §3, part 2): the three
+    /// almost everyone has. The user can untick them or skip the step.
+    public static let onboardingDefaults: Set<PantryStaple> = [.sugar, .sodaWater, .lemonsAndLimes]
+
+    /// A one-line "how to make it" tip for a pantry-made style, shown under its
+    /// recipe row. `nil` for styles that need no preparation.
+    public static func tip(forStyleNamed name: String) -> String? {
+        switch name {
+        case "Simple Syrup": return "1:1 sugar and hot water, stirred until dissolved."
+        case "Demerara Syrup": return "1:1 demerara sugar and hot water, stirred until dissolved."
+        case "Honey Syrup": return "1:1 honey and warm water, stirred until smooth."
+        default: return nil
+        }
+    }
+
     public var styleNames: [String] {
         switch self {
         case .sugar: return ["Simple Syrup", "Demerara Syrup", "Sugar Rim"]
