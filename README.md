@@ -22,18 +22,18 @@ Local-first with no backend. The ingredient taxonomy and recipe catalog (`taxono
 Requires Xcode and [xcodegen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 ```bash
-cd ios
-xcodegen generate   # regenerates NorseMixology.xcodeproj from project.yml
-open NorseMixology.xcodeproj
+make project        # regenerates ios/NorseMixology.xcodeproj from ios/project.yml
+open ios/NorseMixology.xcodeproj
 ```
+
+Run `make` to list the other commands (tests, catalog sync, strings, icons); `AGENTS.md` has the rules.
 
 ### Android
 
 Requires Android Studio (or the `android` CLI) with SDK platform 26+.
 
 ```bash
-cd android
-./gradlew :app:assembleDebug
+make android        # cd android && ./gradlew :app:assembleDebug
 ```
 
 ## Docs
