@@ -16,7 +16,7 @@ help: ## List the commands
 
 # --- Catalog (bundled copy of norse-catalog) ---------------------------------
 
-catalog: ## Pull the published catalog into seed-data/, the iOS resources and the test resources (CATALOG_URL=... to override)
+catalog: ## Pull the published catalog, verifying its signature, into the three bundled copies (CATALOG_URL=...; needs OpenSSL 3)
 	scripts/sync-catalog.sh $(CATALOG_URL)
 
 catalog-check: ## Check the three bundled copies agree and match their manifest (offline, no writes)

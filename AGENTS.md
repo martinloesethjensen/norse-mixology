@@ -21,6 +21,11 @@
 2. **Never edit the bundled catalog by hand.** `seed-data/`, `ios/NorseMixology/Resources/` (manifest,
    taxonomy, recipes) and the core test resources are written only by `make catalog`, from the
    published [norse-catalog](https://github.com/martinloesethjensen/norse-catalog). Catalog changes are
-   made there; CI rejects copies that disagree or don't match their manifest.
+   made there; CI rejects copies that disagree or don't match their manifest. `make catalog` refuses a
+   manifest not signed by a key in `CatalogConfig.signingKeys` (OpenSSL 3 needed: on macOS
+   `brew install openssl@3` and set `OPENSSL`).
+5. **Never change `CatalogConfig.signingKeys`** except to add or retire a key the owner made with
+   `make keygen` in norse-catalog (see that repo's `docs/signing.md`). With no key the remote refresh
+   fails closed, by design.
 3. **The word "lime" is banned in app Swift files** (`RunePaletteTests`); the catalog's fruit names are fine.
 4. **New user-facing strings** go into `Localizable.xcstrings` via `make strings` after a build.
