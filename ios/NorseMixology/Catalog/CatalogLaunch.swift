@@ -3,6 +3,12 @@ import NorseMixologyCore
 
 enum CatalogConfig {
     static let baseURL = URL(string: "https://martinloeseth.dev/norse-catalog/")!
+    /// Ed25519 public keys (raw, base64) trusted to sign the catalog manifest:
+    /// the line `make keygen` prints in norse-catalog. Empty until the first key is
+    /// made, so the refresh fails closed and the app keeps its current catalog.
+    /// To rotate, ship the new key here before the catalog is signed with it.
+    /// Keep this on one line: `scripts/sync-catalog.sh` reads the keys from it.
+    static let signingKeys: [String] = []
 }
 
 /// Connects the core catalog pipeline to this app: its bundle, its
@@ -45,7 +51,15 @@ enum CatalogLaunch {
 
     private static func refresh(current: CatalogMeta) async {
         guard let paths = try? CatalogPaths.applicationSupport() else { return }
-        let outcome = await CatalogUpdater(baseURL: CatalogConfig.baseURL, paths: paths).refresh(current: current)
+        let signingKeys: CatalogSigningKeys
+        do {
+            signingKeys = try CatalogSigningKeys(base64Keys: CatalogConfig.signingKeys)
+        } catch {
+            // No key yet (or a malformed one): never trust a remote catalog.
+            AppLog.catalog.error("Catalog signing keys unusable; skipping refresh: \(String(describing: error), privacy: .public)")
+            return
+        }
+        let outcome = await CatalogUpdater(baseURL: CatalogConfig.baseURL, signingKeys: signingKeys, paths: paths).refresh(current: current)
         switch outcome {
         case .failed(let error):
             AppLog.catalog.error("Catalog refresh failed: \(String(describing: error), privacy: .public)")
