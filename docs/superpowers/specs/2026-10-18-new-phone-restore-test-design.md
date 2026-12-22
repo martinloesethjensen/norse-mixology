@@ -1,7 +1,7 @@
 # New-Phone Restore Test — Design
 
 **Date:** 2026-10-18
-**Status:** Draft, pending review
+**Status:** Draft, pending review. Re-checked against `main` at `4c75fe3` on 2026-12-23.
 **Scope:** iOS only. Roadmap item **E**, follow-up to the backup file ([backup design](2026-10-13-backup-design.md), built and merged). Core tests plus small fixes the tests turn up. No new screens.
 
 ---
@@ -48,7 +48,7 @@ The helper should apply the rule rather than hard-code a file list, so a future 
 
 ## 4. What the test must show
 
-Using realistic data (several of each record, notes with accents and emoji, ratings 0 to 5, recipes that exist in the shipped catalog):
+Using realistic data (several of each record, notes with accents and emoji, ratings 0 to 5 in half steps, cabinet items marked running low, recipes that exist in the shipped catalog):
 
 1. **Every record comes back with identical field values**, all five kinds.
 2. **Photo bytes survive exactly.** The saved `full` data equals the restored `full` data, byte for byte, and so does the thumbnail.
@@ -56,15 +56,17 @@ Using realistic data (several of each record, notes with accents and emoji, rati
 4. **The whole store folder is in the backed-up set.** If the external-storage folder or its files carry an exclude flag, or `StoreBackupCheck` only protects the store file, extend the check so it covers the store and its external-storage files, and run it at launch as it is today. SwiftData may create the external-storage folder only when the first large photo is saved, after the launch check has run, so an extra re-check after the first photo is saved is acceptable. A small change in the app target is acceptable too; keep the logic itself in `NorseMixologyCore` (my call, see §10).
 5. **The catalog is absent after restore and rebuilds offline.** The restore image contains no `Catalog` folder. Run `CatalogBootstrap` with no network (updater not involved) and the **real shipped bundle** (`seed-data`), and expect `.loaded`.
 6. **Everything reattaches.** Every restored `recipeId` (favourites, takes, photos) resolves to a recipe in the rebuilt catalog, and every cabinet and shopping `ingredientStyleId` resolves to a style in its taxonomy. The test data uses real ids taken from the shipped catalog, not made-up ones.
-7. **Preferences survive.** Because the restore image copies `Preferences`, save a taste profile through an injected `UserDefaults` suite before copying, and expect the same profile (including `hasCompletedOnboarding`) to load from the copied preferences. Without this, copying `Preferences` would be decoration (my call, see §10).
+7. **Preferences survive.** Because the restore image copies `Preferences`, save a taste profile and a set of pantry staples through an injected `UserDefaults` suite before copying, and expect the same profile (including `hasCompletedOnboarding`) and the same pantry to load from the copied preferences. Without this, copying `Preferences` would be decoration (my call, see §10).
 
 ## 5. Id stability guard
 
-Favourites, takes, photos, cabinet and shopping rows all point at catalog ids. Those ids live in `seed-data/*.json` (they look like version-5 UUIDs, which are derived from a name, so renaming something and regenerating could change its id; nothing in this repo generates them, so they come from hand edits or an outside tool). If a future catalog change regenerates or drops an id, a restored phone would show missing recipes even though the data is safe.
+Favourites, takes, photos, cabinet and shopping rows all point at catalog ids. Those ids live in `seed-data/*.json` (they are version-5 UUIDs that the `norse-catalog` repo derives from the name, `uid("recipe:" + name)` in its `generate.py`, so renaming a recipe there gives it a new id). If a future catalog change regenerates or drops an id, a restored phone would show missing recipes even though the data is safe.
 
 Add a guard test:
 - A checked-in snapshot of every recipe id and every ingredient-style id in the shipped catalog (a test resource).
-- The test fails if any id in the snapshot is missing from the shipped catalog, unless it is listed in an explicit **retired ids** list with a one-line reason. The first snapshot is simply the current shipped catalog. I checked the history of `seed-data/recipes.json`: across all four versions no recipe id was ever dropped (the earliest 158 and today's 179 ids are all still present), so there is no older set of ids to carry. Taxonomy ids were not checked the same way; the builder should do that when taking the snapshot. New ids are always allowed; adding them means regenerating the snapshot, which the failing message should say how to do.
+- The test fails if any id in the snapshot is missing from the shipped catalog, unless it is listed in an explicit **retired ids** list with a one-line reason. The first snapshot is simply the current shipped catalog. History check (2026-12-23): two recipe ids have been dropped, both by the trademark rename of 2026-12-09 (Dark 'n' Stormy `8e8cc766-a738-5aa7-b0c5-07872048127c` became Stormy Highball; Bacardi Cocktail `f2e96480-2c92-5e18-9554-ecb3186af8c6` became Rum Grenadine Sour). They start on the retired list. The app has not been released, so only test data can point at them. No taxonomy style id has been dropped. New ids are always allowed; adding them means regenerating the snapshot, which the failing message should say how to do.
+
+This guard sees the catalog bundled in this repo. It does not see a signed catalog downloaded at runtime (off until a signing key exists); keeping ids stable there is `norse-catalog`'s job.
 
 The existing behaviour for a recipe that really is gone (a take restores with its cached name, a favourite shows dimmed) stays as the backup design specifies. This guard is about not losing ids by accident.
 
@@ -87,11 +89,13 @@ The simulator cannot run Apple's backup. The automated test proves the app store
 
 Today the quiz answers live in `UserDefaults` and are left out of the `.nmbackup` file by choice. A device restore keeps them; a file restore on a new phone would show the quiz again. The author decided to include the profile in this build. It is a separate small piece from §3 to §7 and can be planned and tested on its own.
 
-- Add an optional `tasteProfile` object to the manifest (the five axes and `hasCompletedOnboarding`). `formatVersion` stays 1: older readers ignore unknown keys (backup design §2) and a newer reader treats a missing key as "no profile".
+- Add an optional `tasteProfile` object to the manifest (the five axes and `hasCompletedOnboarding`). `formatVersion` stays at its current value, 2: older readers ignore unknown keys (backup design §2) and a newer reader treats a missing key as "no profile".
 - Export writes the profile only if it holds real answers (onboarding completed and at least one axis away from the neutral 0.5). A skipped or never-completed profile is not worth carrying.
 - Restore rule, in keeping with "never overwrite": apply the backed-up profile unless the phone's own profile already holds real answers. A neutral profile counts as no answers, whether it is a never-completed one or the neutral completed profile that Skip, or an upgrade of an existing install, saves. **This rule is my call**; the author chose to include the profile but did not weigh in on the rule. I first wrote it as "only if onboarding is not completed", then found that on a new phone the quiz must be finished or skipped before Settings (where Restore lives) can be reached, so that wording would almost never apply; hence the neutral-counts-as-empty version.
 - The restore summary counts the profile (for example "Taste profile restored"), and an empty restore still reads "Already up to date" when nothing changed.
 - The quiz is skipped on that phone only when a completed profile was restored; nothing else changes the onboarding path.
+- Restore is started from Settings, which holds its own copy of the profile and pantry. Settings must reload them when a restore finishes, or the next slider move saves the old neutral profile over the restored one.
+- First run is now two steps (quiz, then pantry). A profile restored while the quiz is up skips the quiz and goes on to the pantry step, because the file does not carry the pantry.
 - Tests: a backup round trip carries the profile; restoring onto a phone whose profile holds real answers leaves it alone; restoring onto a phone with no profile, or a neutral one, applies it, and if the quiz is on screen it closes; an older backup file with no `tasteProfile` still restores everything else; a backup with a malformed profile is refused as damaged rather than half-applied.
 
 ## 9. Left to the builder

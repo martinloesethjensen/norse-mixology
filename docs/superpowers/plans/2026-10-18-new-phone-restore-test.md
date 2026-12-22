@@ -8,20 +8,23 @@
 
 **Tech Stack:** Swift 5.9, SwiftData, XCTest (`swift test` in `ios/Packages/NorseMixologyCore`), SwiftUI app target, AppleArchive (existing).
 
-**Spec:** `docs/superpowers/specs/2026-10-18-new-phone-restore-test-design.md` (read it with this plan; related: `2026-10-13-backup-design.md`).
+**Spec:** `docs/superpowers/specs/2026-10-18-new-phone-restore-test-design.md` (read it with this plan; related: `2026-10-13-backup-design.md`, `2026-10-06-pantry-staples-design.md`).
+
+**Baseline:** re-checked against `main` at `4c75fe3` on 2026-12-23: 397 core tests pass and `make build` succeeds. Read `AGENTS.md` first.
 
 ## Global Constraints
 
 - iOS only. Android is paused; touch nothing under `android/`.
 - The catalog stays excluded from backups. Never "fix" a failure by including it.
 - Restore never deletes anything on the phone and never half-applies: a failed save rolls back and leaves preferences untouched.
-- `BackupManifest.formatVersion` stays `1`; the new `tasteProfile` field is optional and additive (older readers ignore unknown keys, newer readers treat a missing key as "no profile").
+- `BackupManifest.formatVersion` stays `2`; the new `tasteProfile` field is optional and additive (older readers ignore unknown keys, newer readers treat a missing key as "no profile").
 - Restore rule for the taste profile: apply the backed-up profile unless the phone's own profile already holds real answers. "Real answers" = `hasCompletedOnboarding == true` and at least one axis not exactly `0.5`. A neutral profile counts as none.
 - Export writes the profile only when it holds real answers.
 - Test photo data must be large enough that SwiftData stores it externally; every test that relies on that first asserts the external file exists.
-- No new Swift files in the app target (`ios/NorseMixology`). The Xcode project is hand-maintained: a new app-target file needs explicit `project.pbxproj` entries or it silently compiles out. All new files below are in `NorseMixologyCore` (a Swift package, no pbxproj entries needed).
-- Core test command: `cd ios/Packages/NorseMixologyCore && swift test`. App build check: `cd ios && xcodebuild -project NorseMixology.xcodeproj -scheme NorseMixology -destination 'generic/platform=iOS Simulator' build`.
-- Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- No new Swift files in the app target (`ios/NorseMixology`). If one turns out to be needed: never edit the Xcode project by hand; run `make project` and commit the result. All new files below are in `NorseMixologyCore` (a Swift package).
+- Never edit the bundled catalog by hand; only `make catalog` writes it.
+- Core test command: `make test-swift` (or `swift test --filter <Name>` in `ios/Packages/NorseMixologyCore`). App build check: `make build`.
+- Commit messages end with `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>`.
 
 ## Review Focus
 
@@ -31,7 +34,8 @@ Inputs and conditions the spec implies that no task's headline tests would other
 2. Restoring the same file twice, after the user has answered the quiz in between, must not overwrite the new answers (Task 7).
 3. A backup that holds only a taste profile (empty store parts) must still apply it and not report "Already up to date" (Task 7).
 4. A restore whose store save fails must leave the stored taste profile untouched (Task 7).
-5. A restore that applies a profile while the quiz is on screen must close the quiz (Task 8, simulator check).
+5. A restore that applies a profile while the quiz is on screen must move on to the pantry step (Task 8, simulator check).
+6. After a restore from Settings, moving a taste slider must not write the old profile back (Task 8, simulator check).
 
 ---
 
@@ -43,7 +47,7 @@ Inputs and conditions the spec implies that no task's headline tests would other
 - Modify `Sources/NorseMixologyCore/Models/UserTasteProfile.swift`: `hasRealAnswers`.
 - Modify `Backup/BackupManifest.swift`, `BackupWriter.swift`, `BackupReader.swift`, `BackupMerger.swift`, `ViewModels/BackupViewModel.swift`: the taste profile in the file.
 - Create tests: `RestoreImage.swift` (helper), `RestoreImageTests.swift`, `NewPhoneRestoreTests.swift`, `CatalogIdSnapshotTests.swift`, `Resources/catalog-ids.json`, `BackupTasteProfileTests.swift`.
-- Modify app: `NorseMixologyApp.swift`, `ContentView.swift`, `Settings/RestoreSummarySheet.swift`, `Localizable.xcstrings`; docs `NORSE_MIXOLOGY_BUILD.md`.
+- Modify app: `NorseMixologyApp.swift`, `ContentView.swift`, `Settings/SettingsView.swift`, `Settings/RestoreSummarySheet.swift`, `Localizable.xcstrings`; docs `NORSE_MIXOLOGY_BUILD.md`.
 
 All Core paths are under `ios/Packages/NorseMixologyCore/`; tests under `Tests/NorseMixologyCoreTests/`.
 
@@ -53,7 +57,7 @@ All Core paths are under `ios/Packages/NorseMixologyCore/`; tests under `Tests/N
 
 **Files:**
 - Create: `Sources/NorseMixologyCore/Persistence/AppSchema.swift`
-- Modify: `ios/NorseMixology/NorseMixologyApp.swift:20`, `ios/NorseMixology/ContentView.swift` (preview container), `Tests/NorseMixologyCoreTests/BackupTestSupport.swift` (`BackupTestStore.schema`)
+- Modify: `ios/NorseMixology/NorseMixologyApp.swift` (the `ModelContainer` call), `ios/NorseMixology/ContentView.swift` and `ios/NorseMixology/Settings/SettingsView.swift` (preview containers), `Tests/NorseMixologyCoreTests/BackupTestSupport.swift` (`BackupTestStore.schema`)
 - Test: `Tests/NorseMixologyCoreTests/AppSchemaTests.swift`
 
 **Interfaces:**
@@ -62,8 +66,8 @@ All Core paths are under `ios/Packages/NorseMixologyCore/`; tests under `Tests/N
 - [ ] **Step 1: Write `AppSchemaTests.testSchemaListsEveryStoredModel`**: assert `Set(AppSchema.schema.entities.map(\.name))` equals `["CabinetItem", "FavouriteRecipe", "ShoppingItem", "RecipeTake", "RecipePhoto"]`.
 - [ ] **Step 2: Run** `swift test --filter AppSchemaTests`. Expected: FAIL (`AppSchema` not defined).
 - [ ] **Step 3: Implement `AppSchema`** in the file above with exactly those five types; `schema` is `Schema(models)`.
-- [ ] **Step 4: Use it.** App: `ModelContainer(for: AppSchema.schema)` (default configuration, same store as before). Preview in `ContentView.swift` likewise. `BackupTestStore.schema` becomes `AppSchema.schema`.
-- [ ] **Step 5: Run** `swift test`. Expected: all pass. Build the app (command above). Expected: BUILD SUCCEEDED.
+- [ ] **Step 4: Use it.** App: `ModelContainer(for: AppSchema.schema)` (default configuration, same store as before). Previews in `ContentView.swift` and `SettingsView.swift` likewise. `BackupTestStore.schema` becomes `AppSchema.schema`.
+- [ ] **Step 5: Run** `make test-swift` then `make build`. Expected: all pass, build exits 0.
 - [ ] **Step 6: Commit** `core: one shared model list for the app and the tests`.
 
 ---
@@ -98,7 +102,7 @@ All Core paths are under `ios/Packages/NorseMixologyCore/`; tests under `Tests/N
 - Consumes: `RestoreImage.make`, `AppSchema.schema`, `BackupFixtures`/`BackupTestStore` patterns, `CatalogPaths`, `CatalogBootstrap.run(paths:bundled:)`, `BundledCatalog`, `LoadedCatalog`, `TaxonomyIndex(categories:)`, `TasteProfileStore.save(_:defaults:)`/`load(defaults:)`, `TestImages` if useful. Read the shipped catalog the way `AppBundleCatalogTests.appResource` does (`ios/NorseMixology/Resources/{manifest,taxonomy,recipes}.json`, not the test copies).
 - Produces: a private fixture inside this file, `makeLiveFolder() throws -> LiveFolder`, reused by Task 4's test: builds a temp root with `Library/Application Support/` containing the SwiftData store (explicit URL `store.sqlite`, schema `AppSchema.schema`), a `Catalog` folder prepared through `CatalogPaths.prepareDirectory()` so it carries the exclude flag, and `Library/Preferences/` holding a `UserDefaults(suiteName:)` plist.
 
-Test data: real ids from the shipped catalog (three recipe ids, two style ids), a take with accents, emoji and rating 5, a favourite, a shopping item, two cabinet items, and one photo whose `full` is about 400 KB of non-repeating bytes with a small `thumbnail`.
+Test data: real ids from the shipped catalog (three recipe ids, two style ids), a take with accents, emoji and rating 3.5, a favourite, a shopping item, two cabinet items (one with `isRunningLow: true`), and one photo whose `full` is about 400 KB of non-repeating bytes with a small `thumbnail`.
 
 - [ ] **Step 1: Write the tests**, each building the live folder, closing/releasing the container (so WAL is folded in; if you copy `-wal`/`-shm` instead, say so in a comment), running `RestoreImage.make` into a fresh root, and opening a new `ModelContainer` on the copied store:
   - `testFixtureReallyUsesExternalStorage`: before the copy, a file of about the photo's size exists under the store's hidden support folder. Fails the build if SwiftData kept the data inline.
@@ -107,7 +111,7 @@ Test data: real ids from the shipped catalog (three recipe ids, two style ids), 
   - `testTheCatalogFolderIsNotInTheRestoreImage`.
   - `testCatalogRebuildsOfflineFromTheShippedBundle`: bootstrap with fresh `CatalogPaths` and the shipped bundle returns `.loaded` with `meta.source == .bundled`.
   - `testRestoredRecordsStillPointAtRealRecipesAndStyles`: every favourite/take/photo `recipeId` is in `catalog.recipes.map(\.id)`; every cabinet and shopping `ingredientStyleId` is in `TaxonomyIndex(categories: catalog.categories).stylesById`.
-  - `testPreferencesSurviveTheCopy`: save `UserTasteProfile(sweetness: 0.85, bitterness: 0.15, citrus: 0.5, smokiness: 0.85, herbal: 0.15, hasCompletedOnboarding: true)` through the suite, copy, load from the copied plist's suite; equals the original. (Suite name derived from the plist's file name; read the copied file by opening a `UserDefaults(suiteName:)` over a copy placed where the suite looks, or decode the plist directly — builder's choice, the assertion is equality of the decoded profile.)
+  - `testPreferencesSurviveTheCopy`: save `UserTasteProfile(sweetness: 0.85, bitterness: 0.15, citrus: 0.5, smokiness: 0.85, herbal: 0.15, hasCompletedOnboarding: true)` through the suite, copy, load from the copied plist's suite; equals the original; also save `[.sugar, .lemonsAndLimes]` with `PantryStore.save(_:defaults:)` and expect it back. (Suite name derived from the plist's file name; read the copied file by opening a `UserDefaults(suiteName:)` over a copy placed where the suite looks, or decode the plist directly — builder's choice, the assertion is equality of the decoded profile.)
 - [ ] **Step 2: Run** `swift test --filter NewPhoneRestoreTests`. Expected: every test PASSES except possibly the external-storage ones; if `testFixtureReallyUsesExternalStorage` fails, raise the photo size and re-run, do not weaken the assertion.
 - [ ] **Step 3: Record what the run shows** about whether the external files and sidecars are flagged excluded in a comment at the top of the file; Task 4 acts on it.
 - [ ] **Step 4: Commit** `tests: simulate a new-phone restore end to end`.
@@ -129,7 +133,7 @@ Test data: real ids from the shipped catalog (three recipe ids, two style ids), 
   - `testNothingInTheLiveStoreIsFlaggedAfterNormalUse`: in the unmodified live folder, no store file, sidecar or external file has `isExcludedFromBackup == true`. (If this fails, the fix below is the real fix.)
 - [ ] **Step 2: Run** the two tests. Expected: the first FAILS (check ignores the support folder).
 - [ ] **Step 3: Implement the extension** described under Produces; reuse the existing flag-clearing code, apply it per item.
-- [ ] **Step 4: Re-check after the first photo is saved.** At the end of `RecipeTakeViewModel.addPhotos` (after the saves), call `StoreBackupCheck.ensureIncluded(in: modelContext.container)`. Test `RecipeTakeViewModelTests.testAddingAPhotoLeavesTheStoreIncludedInBackups` (file exists in the suite): after adding a large photo through the view model on an on-disk store, nothing under the store is flagged.
+- [ ] **Step 4: Re-check after the first photo is saved.** At the end of `RecipeTakeViewModel.addPhotos` (after the saves), call `StoreBackupCheck.ensureIncluded(in: modelContext.container)`. Test `RecipeTakeViewModelTests.testAddingAPhotoLeavesTheStoreIncludedInBackups` (file exists in the suite): the existing suite is in-memory, so this test builds its own on-disk store. Add a `TestImages.noiseJPEG(width:height:)` helper (random pixels; the flat grey `jpeg` compresses to a few KB and stays inline), add a 1600×1600 one through the view model, assert the external file exists, then assert nothing under the store is flagged.
 - [ ] **Step 5: Run** `swift test`. Expected: all pass.
 - [ ] **Step 6: Commit** `core: keep the whole SwiftData store inside device backups`.
 
@@ -145,10 +149,10 @@ Test data: real ids from the shipped catalog (three recipe ids, two style ids), 
 - Produces: `catalog-ids.json` shaped `{ "recipes": [uuid...], "styles": [uuid...], "retired": [{ "id": uuid, "reason": string }] }`.
 
 - [ ] **Step 1: Write the tests**, reading the shipped files via the `AppBundleCatalogTests` path pattern and the snapshot via `Bundle.module`:
-  - `testEverySnapshotIdIsStillInTheShippedCatalog`: each id in `recipes` and `styles` that is not in `retired` exists in the shipped `recipes.json` / taxonomy styles. The failure message names the id and says: add it to `retired` with a reason if the removal is intended.
+  - `testEverySnapshotIdIsStillInTheShippedCatalog`: each id in `recipes` and `styles` that is not in `retired` exists in the shipped `recipes.json` / taxonomy styles. The failure message names the id and says: if it was renamed, keep its old id in `norse-catalog`; if the removal is intended, add it to `retired` with a reason.
   - `testRetiredIdsAreReallyGone`: an id listed in `retired` that is still shipped fails (keeps the list honest).
   - `testSnapshotIsSorted` (so diffs stay readable).
-- [ ] **Step 2: Generate the snapshot** from the current shipped catalog with a one-off script (not committed), taking every recipe id and every ingredient-style id from `ios/NorseMixology/Resources/`. Before keeping it, confirm no taxonomy style id was ever dropped across `git log -- seed-data/taxonomy.json` (spec §5 checked recipes only); if some were, list them in `retired` with reason "removed before this guard".
+- [ ] **Step 2: Generate the snapshot** from the current shipped catalog with a one-off script (not committed), taking every recipe id and every ingredient-style id from `ios/NorseMixology/Resources/`. Before keeping it, confirm no taxonomy style id was ever dropped across `git log -- seed-data/taxonomy.json` (spec §5 checked recipes only); if some were, list them in `retired` (checked 2026-12-23: none). Put the two dropped recipe ids in `retired` with reason "renamed for trademark reasons before release": `8e8cc766-a738-5aa7-b0c5-07872048127c` and `f2e96480-2c92-5e18-9554-ecb3186af8c6`.
 - [ ] **Step 3: Run** `swift test --filter CatalogIdSnapshotTests`. Expected: PASS. Then temporarily delete one id from the shipped copy in a scratch run to see the failure message, and revert.
 - [ ] **Step 4: Commit** `tests: guard catalog ids against accidental loss`.
 
@@ -172,10 +176,10 @@ Test data: real ids from the shipped catalog (three recipe ids, two style ids), 
   - `testHasRealAnswers`: false for `UserTasteProfile()`, false for neutral axes with `hasCompletedOnboarding: true`, false for real axes but not completed, true for completed with `sweetness: 0.85`.
   - `testExportCarriesAProfileWithRealAnswers`: write with an injected suite holding a real profile, read the file back with `BackupReader.open`; `manifest.tasteProfile` equals it and `summary.hasTasteProfile` is true.
   - `testExportOmitsANeutralOrUnfinishedProfile`: `manifest.tasteProfile == nil`.
-  - `testAnOlderFileWithNoProfileStillOpens`: use `BackupFixtures.validManifest` (no profile) → opens, `tasteProfile == nil`.
+  - `testAnOlderFileWithNoProfileStillOpens`: open the committed `backup-v1.nmbackup` fixture → `tasteProfile == nil`.
   - `testAMalformedProfileIsRefusedAsDamaged`: hand-made manifest JSON with `"tasteProfile": {"sweetness": 1.5, ...}` and another with `"sweetness": "high"` → both `BackupError.damaged` (build via `BackupFixtures.archive`).
 - [ ] **Step 2: Run** `swift test --filter BackupTasteProfileTests`. Expected: FAIL (fields missing).
-- [ ] **Step 3: Implement** the interfaces above. Reader: validate beside the existing rating check in `validate`.
+- [ ] **Step 3: Implement** the interfaces above. Reader: validate in `BackupReader.validate`, beside the cabinet flavour-axis check.
 - [ ] **Step 4: Run** `swift test`. Expected: all pass (existing backup tests unchanged).
 - [ ] **Step 5: Commit** `core: carry the taste profile in the backup file`.
 
@@ -212,15 +216,16 @@ Test data: real ids from the shipped catalog (three recipe ids, two style ids), 
 ### Task 8: App wiring, summary lines, manual checklist, notes
 
 **Files:**
-- Modify: `ios/NorseMixology/Settings/RestoreSummarySheet.swift` (lines near 42-46 and 70-75), `ios/NorseMixology/ContentView.swift`, `ios/NorseMixology/Localizable.xcstrings` (via `ios/scripts/sync-strings.sh`), `NORSE_MIXOLOGY_BUILD.md`
+- Modify: `ios/NorseMixology/Settings/RestoreSummarySheet.swift` (`summaryView` and `resultView`), `ios/NorseMixology/ContentView.swift`, `ios/NorseMixology/Settings/SettingsView.swift`, `ios/NorseMixology/Localizable.xcstrings` (via `make strings`), `NORSE_MIXOLOGY_BUILD.md`
 
 **Interfaces:**
 - Consumes: `BackupSummary.hasTasteProfile`, `RestoreResult.tasteProfileRestored`, `BackupViewModel.State.restoreResult`, `BackupViewModel` from the environment (already injected in `NorseMixologyApp`).
 
 - [ ] **Step 1: Summary lines.** In the "before restoring" list add `line("Taste profile")` when `summary.hasTasteProfile`; in the "after" list add `line("Restored your taste profile")` when `result.tasteProfileRestored`. The "Already up to date" case is unchanged because `isEmpty` now covers the flag.
-- [ ] **Step 2: Close the quiz.** In `ContentView`, read `BackupViewModel` from the environment and on change of `state.restoreResult?.tasteProfileRestored == true` set `showOnboarding = false` (animated like the existing dismissal). Check where `backupPresenter()` is attached so the restore sheet is reachable while the quiz is showing.
-- [ ] **Step 3: Strings.** Build, then run `ios/scripts/sync-strings.sh` so the two new strings are in the String Catalog.
-- [ ] **Step 4: Build** the app (command above). Expected: BUILD SUCCEEDED. Run `swift test` once more. Expected: all pass.
-- [ ] **Step 5: Simulator check (Review Focus 5).** On a fresh install showing the quiz, open a `.nmbackup` that carries a real taste profile (make it on another simulator state through Settings → Back up): restoring closes the quiz and Settings shows those answers. On a phone with real answers, restoring leaves them alone. Record what you saw.
+- [ ] **Step 2: Skip the quiz.** In `ContentView`, read `BackupViewModel` from the environment and on change of `state.restoreResult?.tasteProfileRestored == true`: if the quiz is showing, set `showPantryStep = true` (animated like the existing step change); then call `refresh()` so recipes re-sort by the restored taste. `backupPresenter()` is already attached to `ContentView`, so the restore sheet is reachable during the quiz.
+- [ ] **Step 2b: Reload Settings.** `SettingsView` holds `profile` and `pantry` in `@State`, loaded once. On the same change, reload both from `TasteProfileStore.load()` and `PantryStore.load()`, or the next slider move saves the old profile over the restored one.
+- [ ] **Step 3: Strings.** Run `make build` (or build in Xcode), then `make strings` so the two new strings are in the String Catalog.
+- [ ] **Step 4: Build** with `make build`. Expected: exit 0. Run `make test-swift` once more. Expected: all pass.
+- [ ] **Step 5: Simulator check (Review Focus 5).** On a fresh install showing the quiz, open a `.nmbackup` that carries a real taste profile (make it on another simulator state through Settings → Back up): restoring moves on to the pantry step, and Settings (gear on Tonight) shows those answers. Then, on a phone that skipped the quiz, restore from Settings: the sliders update in place, and moving one keeps the other restored values. On a phone with real answers, restoring leaves them alone. Record what you saw.
 - [ ] **Step 6: Docs.** In `NORSE_MIXOLOGY_BUILD.md` add a short "New-phone restore" section: what the automated test proves and does not, the id-guard rule (retire an id deliberately, never silently), the taste-profile restore rule, and the manual checklist from spec §7 (Settings, Cabinet, Favourites, Shopping, a recipe with a take and photos opening full size, catalog loading without a network).
 - [ ] **Step 7: Commit** `iOS: show and apply the restored taste profile; restore notes`.
