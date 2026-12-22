@@ -4,6 +4,8 @@ import NorseMixologyCore
 /// Presents the backup share sheet, restore summary and errors from the app root,
 /// so a `.nmbackup` opened from Files or AirDrop shows its summary on any tab.
 struct BackupPresenter: ViewModifier {
+    static let lastBackupKey = "lastBackupDate"
+
     @Environment(BackupViewModel.self) private var backup
     /// Held for the sheet's whole lifetime, so the share sheet never goes blank while it animates out.
     @State private var sharedFile: SharedFile?
@@ -19,7 +21,12 @@ struct BackupPresenter: ViewModifier {
                 if case .ready(let url) = state { sharedFile = SharedFile(url: url) }
             }
             .sheet(item: $sharedFile, onDismiss: { backup.cancel() }) { file in
-                ActivityView(items: [file.url]) { sharedFile = nil }
+                ActivityView(items: [file.url]) { completed in
+                    if completed {
+                        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.lastBackupKey)
+                    }
+                    sharedFile = nil
+                }
                     .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: isRestoring) {

@@ -63,7 +63,7 @@ struct TakePhotoStrip: View {
             if let message, !(freeSlots == 0 && isLimit(message)) {
                 messageText(message)
                     .dsText(.body)
-                    .foregroundStyle(DesignTokens.matchSubstituted)
+                    .foregroundStyle(DesignTokens.swap)
             }
         }
         .photosPicker(isPresented: $showsLibrary, selection: $pickerItems, maxSelectionCount: max(1, freeSlots), matching: .images)

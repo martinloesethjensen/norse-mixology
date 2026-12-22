@@ -3,21 +3,21 @@ import SwiftData
 import NorseMixologyCore
 
 enum AppTab: Hashable {
-    case recipes, cabinet, favourites, settings
+    case tonight, recipes, cabinet, saved
 }
 
-/// Root: shows the taste quiz, then the pantry step, before the first launch's `TabView` (unless an
-/// existing install already had cabinet/favourite data — see
-/// `NorseMixologyApp.resolveShowOnboarding`), then a `TabView` with a
-/// `NavigationStack` per screen. The Recipes tab adapts itself to a
-/// list/detail split at regular width.
+/// Root: the taste quiz and pantry step on a fresh install (see
+/// `NorseMixologyApp.resolveShowOnboarding`), then the four tabs. Also the one
+/// place that re-matches recipes when the catalog loads or the cabinet changes.
 struct ContentView: View {
-    @State private var selectedTab: AppTab = .recipes
+    @State private var selectedTab: AppTab = .tonight
     @State private var recipeBrowserViewModel = RecipeBrowserViewModel()
     @State private var showOnboarding: Bool
     /// First run only: the pantry step follows the taste quiz.
     @State private var showPantryStep = false
+    @AppStorage(AppearancePreference.storageKey) private var appearance: AppearancePreference = .auto
     @Environment(TaxonomyStore.self) private var taxonomyStore
+    @Environment(CabinetViewModel.self) private var cabinet
 
     init(showOnboardingInitially: Bool) {
         _showOnboarding = State(initialValue: showOnboardingInitially)
@@ -47,25 +47,42 @@ struct ContentView: View {
             }
         }
         .environment(recipeBrowserViewModel)
+        // Set here too: the tab bar doesn't pick up the asset catalog's accent colour.
+        .tint(DesignTokens.accent)
+        .preferredColorScheme(appearance.colorScheme)
+        .onChange(of: taxonomyStore.recipesLoaded, initial: true) { refresh() }
+        .onChange(of: cabinet.items.map(\.ingredientStyleId)) { refresh() }
+        .onChange(of: showOnboarding) { refresh() }
+    }
+
+    private func refresh() {
+        guard taxonomyStore.recipesLoaded else { return }
+        recipeBrowserViewModel.refresh(cabinet: cabinet.items, taxonomyStore: taxonomyStore)
+    }
+
+    private func showRecipes(_ mode: RecipeBrowseState.Mode) {
+        recipeBrowserViewModel.clearFilters()
+        recipeBrowserViewModel.browseState.mode = mode
+        selectedTab = .recipes
     }
 
     private var tabs: some View {
         TabView(selection: $selectedTab) {
+            TonightView(onSeeRecipes: showRecipes, onOpenCabinet: { selectedTab = .cabinet })
+                .tabItem { Label("Tonight", image: "TabTonight") }
+                .tag(AppTab.tonight)
+
             RecipeBrowserView()
                 .tabItem { Label("Recipes", systemImage: "wineglass") }
                 .tag(AppTab.recipes)
 
-            CabinetView(onFindRecipes: { selectedTab = .recipes })
-                .tabItem { Label("Cabinet", systemImage: "archivebox") }
+            CabinetView(onSeeRecipes: { showRecipes(.ready) })
+                .tabItem { Label("Cabinet", systemImage: "cabinet") }
                 .tag(AppTab.cabinet)
 
             FavouritesView()
-                .tabItem { Label("Favourites", systemImage: "heart") }
-                .tag(AppTab.favourites)
-
-            SettingsView()
-                .tabItem { Label("Settings", systemImage: "gearshape") }
-                .tag(AppTab.settings)
+                .tabItem { Label("Saved", systemImage: "heart") }
+                .tag(AppTab.saved)
         }
     }
 }

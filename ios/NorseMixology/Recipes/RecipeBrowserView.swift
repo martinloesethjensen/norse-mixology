@@ -1,150 +1,193 @@
 import SwiftUI
-import SwiftData
 import NorseMixologyCore
 
-/// The Recipes tab: Can make (matches for the current cabinet, grouped into
-/// Perfect Match / Almost There / Worth Exploring) or All recipes (the whole
-/// catalog grouped by how much is missing). Search and filters apply to both.
-///
-/// Compact width pushes the detail screen with `NavigationStack`; regular
-/// width (iPad) shows list and detail side by side in a `NavigationSplitView`.
+extension RecipeFilter.Criterion {
+    /// Chip / filter-row text. Tags are catalog slugs ("spirit-forward").
+    func label(familyNamesById: [UUID: String]) -> String {
+        switch self {
+        case .tag(let tag): return tag.replacingOccurrences(of: "-", with: " ").capitalized
+        case .strength(let strength): return strength.displayName
+        case .baseFamily(let id): return familyNamesById[id] ?? String(localized: "Unknown spirit")
+        case .glass(let glass): return glass.displayName
+        case .method(let method): return method.displayName
+        case .difficulty(let difficulty): return difficulty.displayName
+        case .myRating(let rating): return rating.displayName
+        }
+    }
+}
+
+/// The Recipes tab: Ready, Close (a swap or one bottle away) or All. Search and
+/// filters apply to all three.
 struct RecipeBrowserView: View {
     @Environment(RecipeBrowserViewModel.self) private var viewModel
-    @Environment(TaxonomyStore.self) private var taxonomyStore
     @Environment(RecipeTakeViewModel.self) private var take
     @Environment(CabinetViewModel.self) private var cabinet
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    /// Remembered across launches; search text and filters deliberately are not. Empty until the user picks a mode,
-    /// which is how "never chose" is told apart from "chose Can make".
-    @SceneStorage("recipes.browseMode") private var storedMode = ""
     @State private var isPresentingFilters = false
-    /// Set when an empty cabinet opens the tab in All recipes, so that default isn't saved as the user's choice.
-    @State private var isApplyingFirstLaunchMode = false
 
     var body: some View {
-        Group {
-            if horizontalSizeClass == .regular {
-                splitLayout
-            } else {
-                stackLayout
+        @Bindable var viewModel = viewModel
+        let visible = viewModel.visible
+
+        NavigationStack {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    SegmentBar(segments: segments(visible), selection: $viewModel.browseState.mode)
+                        .padding(.horizontal, DesignTokens.gutter)
+                    chipRow
+                    sections(visible)
+                        .padding(.horizontal, DesignTokens.gutter)
+                }
+                .padding(.top, 4)
+                .padding(.bottom, 24)
             }
+            .scrollDismissesKeyboard(.immediately)
+            .dsScreenBackground()
+            .navigationTitle("Recipes")
+            .searchable(text: $viewModel.browseState.filter.query,
+                        placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: Text("Cocktails or ingredients"))
+            .navigationDestination(for: UUID.self) { RecipeScreen(id: $0) }
         }
-        .onAppear {
-            if let mode = RecipeBrowseState.Mode(rawValue: storedMode) {
-                viewModel.browseState.mode = mode
-            } else if cabinet.isEmpty, viewModel.browseState.mode == .canMake {
-                // First launch, nothing to cook with yet: Can make would only show an empty state.
-                isApplyingFirstLaunchMode = true
-                viewModel.browseState.mode = .all
-            }
-            refresh()
-        }
-        // The bundled catalog loads asynchronously at launch; re-match once it lands.
-        .onChange(of: taxonomyStore.recipesLoaded) { refresh() }
-        .onChange(of: viewModel.browseState.mode) {
-            if isApplyingFirstLaunchMode {
-                isApplyingFirstLaunchMode = false
-            } else {
-                storedMode = viewModel.browseState.mode.rawValue
-            }
-        }
-        .onChange(of: viewModel.browseState) {
-            viewModel.clearSelectionIfHidden()
-        }
-        .onChange(of: take.ratings, initial: true) {
-            viewModel.ratings = take.ratings
-            viewModel.clearSelectionIfHidden()
-        }
+        .onChange(of: take.ratings, initial: true) { viewModel.ratings = take.ratings }
         .sheet(isPresented: $isPresentingFilters) {
             RecipeFilterSheet()
                 .presentationDetents([.medium, .large])
         }
     }
 
-    private func refresh() {
-        viewModel.refresh(context: modelContext, taxonomyStore: taxonomyStore)
+    private func segments(_ visible: GroupedAvailability) -> [SegmentBar<RecipeBrowseState.Mode>.Segment] {
+        [
+            .init(value: .ready, title: "Ready", count: visible.exact.count),
+            .init(value: .close, title: "Close", count: visible.swaps.count + visible.missing1.count),
+            .init(value: .all, title: "All", count: visible.allIds.count),
+        ]
     }
 
-    private var stackLayout: some View {
-        NavigationStack {
-            browser(interaction: .push)
-                .navigationDestination(for: UUID.self) { id in
-                    detail(for: id)
+    // MARK: - Chips
+
+    private var chipRow: some View {
+        let filter = viewModel.browseState.filter
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                FilterChip(title: Text("Filters"), systemImage: "line.3.horizontal.decrease", isOn: false) {
+                    isPresentingFilters = true
                 }
-        }
-    }
-
-    private var splitLayout: some View {
-        NavigationSplitView {
-            browser(interaction: .select(selectedID: viewModel.selectedRecipeID) { viewModel.selectedRecipeID = $0 })
-        } detail: {
-            if let id = viewModel.selectedRecipeID {
-                detail(for: id)
-                    .id(id)
-            } else {
-                ContentUnavailableView(
-                    "Select a Recipe",
-                    systemImage: "wineglass",
-                    description: Text("Pick a cocktail from the list to see how to make it.")
-                )
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func detail(for id: UUID) -> some View {
-        if let entry = viewModel.entry(for: id) {
-            RecipeDetailView(entry: entry, cabinetStyleIds: viewModel.cabinetStyleIds)
-        } else {
-            ContentUnavailableView("This recipe is no longer available", systemImage: "wineglass")
-        }
-    }
-
-    private func browser(interaction: RecipeResultsList.Interaction) -> some View {
-        @Bindable var viewModel = viewModel
-        return list(interaction: interaction)
-            .safeAreaInset(edge: .top, spacing: 0) { BrowseHeader() }
-            .searchable(text: $viewModel.browseState.filter.query, prompt: Text("Recipes or ingredients"))
-            .navigationTitle("Recipes")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    let active = !viewModel.browseState.filter.criteria.isEmpty
-                    Button {
-                        isPresentingFilters = true
-                    } label: {
-                        Label("Filters", systemImage: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                            .labelStyle(.iconOnly)
+                ForEach(filter.criteria, id: \.self) { criterion in
+                    FilterChip(title: label(criterion), isOn: true, showsRemove: true) { toggle(criterion) }
+                        .accessibilityHint("Removes this filter")
+                }
+                if viewModel.hasTaste {
+                    FilterChip(title: Text("For my taste"), isOn: viewModel.tasteOnly, showsRemove: true) {
+                        withAnimation(.easeOut(duration: 0.18)) { viewModel.tasteOnly.toggle() }
                     }
-                    .accessibilityValue(active ? Text("\(viewModel.browseState.filter.criteria.count) active") : Text("None active"))
+                }
+                ForEach(quickFilters.filter { !filter.contains($0) }, id: \.self) { criterion in
+                    FilterChip(title: label(criterion), isOn: false) { toggle(criterion) }
                 }
             }
+            .padding(.horizontal, DesignTokens.gutter)
+        }
     }
 
+    /// The filters people reach for most, one tap away. The rest are in the sheet.
+    private let quickFilters: [RecipeFilter.Criterion] = [
+        .method(.stir), .method(.shake), .tag("refreshing"), .tag("sour"), .difficulty(.easy), .strength(.noABV),
+    ]
+
+    private func label(_ criterion: RecipeFilter.Criterion) -> Text {
+        if case .method(let method) = criterion { return Text(verbatim: method.pastTense) }
+        return Text(verbatim: criterion.label(familyNamesById: viewModel.familyNamesById))
+    }
+
+    private func toggle(_ criterion: RecipeFilter.Criterion) {
+        withAnimation(.easeOut(duration: 0.18)) { viewModel.browseState.filter.toggle(criterion) }
+    }
+
+    // MARK: - Lists
+
     @ViewBuilder
-    private func list(interaction: RecipeResultsList.Interaction) -> some View {
+    private func sections(_ visible: GroupedAvailability) -> some View {
         switch viewModel.browseState.mode {
-        case .canMake:
-            // An empty cabinet keeps RecipeResultsList's own empty message.
-            if !viewModel.grouped.isEmpty && viewModel.visibleGrouped.isEmpty {
-                NoMatchingRecipesView(onClear: clearFilters)
+        case .ready:
+            if visible.exact.isEmpty {
+                empty(hasMore: !visible.isEmpty)
             } else {
-                RecipeResultsList(
-                    grouped: viewModel.visibleGrouped, interaction: interaction, onRefresh: refresh,
-                    onBrowseAll: { viewModel.browseState.mode = .all }
-                )
+                readySection(visible)
+            }
+        case .close:
+            if visible.swaps.isEmpty && visible.missing1.isEmpty {
+                empty(hasMore: !visible.isEmpty)
+            } else {
+                closeSections(visible)
             }
         case .all:
-            if viewModel.visibleAvailability.isEmpty, !viewModel.browseState.filter.isEmpty {
-                NoMatchingRecipesView(onClear: clearFilters)
+            if visible.isEmpty {
+                empty(hasMore: false)
             } else {
-                CatalogList(grouped: viewModel.visibleAvailability, interaction: interaction, onRefresh: refresh)
+                readySection(visible)
+                closeSections(visible)
+                section("Two bottles away", visible.missing2)
+                section("Further off", visible.missing3Plus)
             }
         }
     }
 
-    private func clearFilters() {
-        viewModel.browseState.filter.clear()
+    @ViewBuilder
+    private func readySection(_ visible: GroupedAvailability) -> some View {
+        section(viewModel.hasTaste ? "Ready · best for your taste first" : "Ready", visible.exact)
+    }
+
+    @ViewBuilder
+    private func closeSections(_ visible: GroupedAvailability) -> some View {
+        section("Close · with a swap", visible.swaps)
+        section("Close · one bottle away", visible.missing1)
+    }
+
+    @ViewBuilder
+    private func section(_ title: LocalizedStringKey, _ entries: [CatalogEntry]) -> some View {
+        if !entries.isEmpty {
+            Text(title)
+                .dsText(.overline)
+                .foregroundStyle(DesignTokens.textSecondary)
+                .padding(.top, 10)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(entries) { entry in
+                NavigationLink(value: entry.id) { RecipeCard(entry: entry) }
+                    .buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func empty(hasMore: Bool) -> some View {
+        Group {
+            if viewModel.isFiltering && !hasMore {
+                NoMatchingRecipesView(onClear: viewModel.clearFilters)
+            } else {
+                ContentUnavailableView {
+                    Label(emptyTitle, systemImage: "wineglass")
+                } description: {
+                    Text(emptyDescription)
+                } actions: {
+                    Button("See all recipes") { viewModel.browseState.mode = .all }
+                        .buttonStyle(.dsPrimary)
+                        .frame(maxWidth: 280)
+                }
+            }
+        }
+        .padding(.top, 40)
+    }
+
+    private var emptyTitle: LocalizedStringKey {
+        if viewModel.isFiltering { return "Nothing here" }
+        return cabinet.isEmpty ? "Your cabinet is empty" : "Nothing here yet"
+    }
+
+    private var emptyDescription: LocalizedStringKey {
+        if viewModel.isFiltering { return "Other recipes match, but they need a swap or another bottle." }
+        return cabinet.isEmpty
+            ? "Add what's on your shelves and the drinks you can make show up here."
+            : "Add a bottle or two, or look through everything."
     }
 }

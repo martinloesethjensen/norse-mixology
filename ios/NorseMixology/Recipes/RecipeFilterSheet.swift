@@ -45,9 +45,7 @@ struct RecipeFilterSheet: View {
                 ForEach(criteria, id: \.self) { row($0) }
             } header: {
                 Text(title)
-                    .dsText(.label)
-                    .textCase(.uppercase)
-                    .tracking(0.6)
+                    .dsText(.overline)
                     .foregroundStyle(DesignTokens.textSecondary)
             }
             .listRowBackground(DesignTokens.surface)

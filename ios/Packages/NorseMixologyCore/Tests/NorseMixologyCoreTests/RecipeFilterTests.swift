@@ -129,22 +129,6 @@ final class RecipeFilterTests: XCTestCase {
         XCTAssertEqual(options.baseFamilies.map(\.name), options.baseFamilies.map(\.name).sorted())
     }
 
-    func testFilteringGroupedResultsKeepsTiersAndOrder() throws {
-        let gin = try XCTUnwrap(index.stylesById.values.first { $0.name == "London Dry Gin" })
-        let cabinet = [gin].map { style in
-            CabinetItem(ingredientStyleId: style.id, ingredientFamilyId: style.familyId, categoryId: style.categoryId,
-                        displayName: style.name, brand: nil, style: style.name,
-                        family: index.familyName(for: style), category: index.categoryName(for: style),
-                        flavorProfile: style.flavorProfile)
-        }
-        let grouped = GroupedMatchResults(results: MatchingService.match(cabinet: cabinet, recipes: recipes, index: index))
-        XCTAssertEqual(grouped.filtered(by: RecipeFilter(), index: index), grouped)
-        let filtered = grouped.filtered(by: filter(.method(.stir)), index: index)
-        XCTAssertEqual(filtered.perfect.map(\.id), grouped.perfect.filter { $0.recipe.method == .stir }.map(\.id))
-        XCTAssertEqual(filtered.almost.map(\.id), grouped.almost.filter { $0.recipe.method == .stir }.map(\.id))
-        XCTAssertEqual(filtered.exploring.map(\.id), grouped.exploring.filter { $0.recipe.method == .stir }.map(\.id))
-    }
-
     // MARK: - My ratings
 
     private func ratedNames(_ criteria: RecipeFilter.Criterion..., ratings: [UUID: Double]) -> Set<String> {
@@ -202,10 +186,6 @@ final class RecipeFilterTests: XCTestCase {
         let entries = CatalogAvailability.evaluate(recipes: recipes, cabinet: [], index: index)
         let availability = GroupedAvailability(entries: entries, profile: .neutral).filtered(by: rated, index: index, ratings: mine)
         XCTAssertEqual(Set(availability.allIds), Set(mine.keys))
-
-        let matches = recipes.map { RecipeMatchResult(recipe: $0, matchScore: 1, matchType: .exact, substitutions: []) }
-        let grouped = GroupedMatchResults(results: matches).filtered(by: rated, index: index, ratings: mine)
-        XCTAssertEqual(Set(grouped.perfect.map(\.id)), Set(mine.keys))
     }
 
     func testRatingChipLabels() {

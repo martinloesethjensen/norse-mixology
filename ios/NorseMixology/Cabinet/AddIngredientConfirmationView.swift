@@ -31,9 +31,7 @@ struct AddIngredientConfirmationView: View {
                     TextField("e.g. Hendrick's", text: $brandText)
                 } header: {
                     Text("Brand (optional)")
-                        .dsText(.label)
-                        .textCase(.uppercase)
-                        .tracking(0.6)
+                        .dsText(.overline)
                         .foregroundStyle(DesignTokens.textSecondary)
                 }
                 .listRowBackground(DesignTokens.surface)

@@ -1,7 +1,6 @@
 import Foundation
 
-/// Re-ranks an already-computed `GroupedMatchResults` by how closely each
-/// recipe's flavour matches the user's `UserTasteProfile` — a secondary sort
+/// Ranks recipes by how closely each one's flavour matches the user's `UserTasteProfile` — a secondary sort
 /// within each tier, never a change to `matchScore`/`matchType`/tier
 /// membership (see `Data Model.md` "Matching Score & Strictness", which this
 /// type must never touch).
@@ -36,13 +35,5 @@ public enum TasteRanking {
     public static func sorted<T>(_ items: [T], toward profile: UserTasteProfile, flavor: (T) -> FlavorProfile) -> [T] {
         guard isActive(profile) else { return items }
         return items.sorted { similarity(profile, to: flavor($0)) > similarity(profile, to: flavor($1)) }
-    }
-
-    /// A neutral (all axes still 0.5) or uncompleted profile is a no-op —
-    /// the original matchScore-descending order is preserved.
-    public static func reorder(_ grouped: GroupedMatchResults, toward profile: UserTasteProfile) -> GroupedMatchResults {
-        guard isActive(profile) else { return grouped }
-        let byTaste = { (results: [RecipeMatchResult]) in sorted(results, toward: profile) { $0.recipe.flavorProfile } }
-        return GroupedMatchResults(results: byTaste(grouped.perfect) + byTaste(grouped.almost) + byTaste(grouped.exploring))
     }
 }

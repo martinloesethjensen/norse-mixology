@@ -15,6 +15,8 @@ public final class TaxonomyStore {
 
     public private(set) var recipes: [Recipe] = []
     public private(set) var recipesLoaded = false
+    /// When the loaded catalog was made (Settings → About).
+    public private(set) var catalogDate: Date?
 
     /// True when no catalog could be loaded at all (spec row 17).
     public private(set) var isUnavailable = false
@@ -22,11 +24,12 @@ public final class TaxonomyStore {
     public init() {}
 
     /// No-op if already loaded. Clears an earlier `markUnavailable()`.
-    public func load(categories: [IngredientCategory], recipes: [Recipe]) {
+    public func load(categories: [IngredientCategory], recipes: [Recipe], catalogDate: Date? = nil) {
         isUnavailable = false
         guard !isLoaded else { return }
         apply(categories)
         self.recipes = recipes
+        self.catalogDate = catalogDate
         self.recipesLoaded = true
     }
 

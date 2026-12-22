@@ -16,16 +16,20 @@ struct IngredientRow: View {
                     .foregroundStyle(DesignTokens.textPrimary)
                 if !style.exampleBrands.isEmpty {
                     Text(style.exampleBrands.prefix(2).joined(separator: ", "))
-                        .dsText(.body)
+                        .dsText(.caption)
                         .foregroundStyle(DesignTokens.textSecondary)
                 }
-                FlavorNoteChips(profile: style.flavorProfile)
-                    .padding(.top, 4)
+                let notes = FlavorNotes.notes(for: style.flavorProfile)
+                if !notes.isEmpty {
+                    Text(verbatim: notes.map(\.axis.displayName).joined(separator: " · "))
+                        .dsText(.caption)
+                        .foregroundStyle(DesignTokens.textSecondary)
+                }
             }
             Spacer()
             if isInCabinet {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(DesignTokens.matchExact)
+                    .foregroundStyle(DesignTokens.ready)
                     .accessibilityHidden(true)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
             }

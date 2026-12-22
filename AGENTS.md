@@ -27,5 +27,5 @@
 5. **Never change `CatalogConfig.signingKeys`** except to add or retire a key the owner made with
    `make keygen` in norse-catalog (see that repo's `docs/signing.md`). With no key the remote refresh
    fails closed, by design.
-3. **The word "lime" is banned in app Swift files** (`RunePaletteTests`); the catalog's fruit names are fine.
+3. **The word "lime" is banned in app Swift files** (`EmberPaletteTests`); the catalog's fruit names are fine.
 4. **New user-facing strings** go into `Localizable.xcstrings` via `make strings` after a build.

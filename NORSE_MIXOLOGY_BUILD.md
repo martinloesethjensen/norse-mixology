@@ -267,31 +267,43 @@ Replaces the five unlabelled "tasting dots". Design canvas: "Tasting Dots" (Clau
 - **Additive.** `Pantry.effectiveCabinet` appends an unsaved `CabinetItem` per covered style, and `RecipeBrowserViewModel.refresh(cabinet:)` and the Favourites detail match against that. The engine, `CatalogAvailability` and `BuyNextRanking` don't change; Buy next can't suggest a staple because staples are never `missing`.
 - **Any new matching entry point must go through `Pantry.effectiveCabinet`**, or pantry users will see recipes disagree between screens.
 
-## Design System — "Rune"
+## Design System — "Ember Hall"
 
-Spec: `docs/superpowers/specs/2026-10-17-rune-identity-design.md` (mockups alongside). The mark is the rune ᛉ (Algiz) drawn as a stemmed glass, in brass on oxblood. Both platforms follow system light/dark appearance (never forced). Same tokens, mapped for each mode:
+Spec: `docs/superpowers/specs/2026-12-22-ember-hall-design.md`. It replaces "Rune" (`2026-10-17-rune-identity-design.md`) in the app and keeps its mark, the rune ᛉ drawn as a stemmed glass, on the icon and launch screen. Warm charcoal ground, brass for actions, oxblood only for heroes. Appearance follows the system unless Settings → Appearance overrides it.
 
 | Token | Dark | Light |
 |---|---|---|
-| Background | `#2A1215` | `#F6EEE1` |
-| Surface | `#3B1A1E` | `#FFFBF4` |
-| Surface Raised | `#4A2328` | `#EFE4D3` |
-| Border (decorative) | `#5A2E33` | `#E2D4BE` |
-| Accent | `#D2AE6A` brass | `#4A1D22` oxblood |
-| On Accent | `#3A2A0C` | `#F0E4D0` |
-| Text Primary | `#F0E4D0` | `#2A1215` |
-| Text Secondary | `#B9A99A` | `#705C4F` |
+| Background | `#14110F` | `#F7F1E6` |
+| Surface (cards) | `#1F1A17` | `#FFFDF8` |
+| Surface Raised (tiles) | `#2B2420` | `#EFE6D7` |
+| Border | `#3A322C` | `#E3D8C6` |
+| Text Primary | `#F2E8D8` | `#1C1714` |
+| Text Secondary | `#A89A8A` | `#6B5E53` |
+| Accent (actions only) | `#D4AF6A` | `#7A2630` |
+| On Accent | `#2A1E08` | `#F7F1E6` |
+| Hero | `#7A2630` | `#7A2630` |
+| On Hero | `#F2E8D8` | `#F2E8D8` |
+| On Hero Secondary | `#F2D9CF` | `#F2D9CF` |
+| Hero Line | `#E6C98F` | `#E6C98F` |
+| Ready (sage) | `#8DBF7F` | `#37702F` |
+| Swap (frost) | `#8FB4D9` | `#2B6294` |
+| Needs (ash) | `#B5A797` | `#6F6257` |
+| Ready tint | `#1D2619` | `#E6EFDF` |
+| Swap tint | `#1B232B` | `#E1EBF4` |
+| Needs tint | `#221D19` | `#EFE6D7` |
+| Running low | `#E0A458` | `#B06A12` |
 
-Match-status (icons/foreground): Exact `#7DB37A` / `#37703A`, Substituted (copper) `#E5803A` / `#A04E12`, Unavailable `#8C7870` / `#8A7B6E`. Badges are solid in dark and a tinted pill with a hairline in light: Exact fill/text `#7DB37A`/`#14290F` dark, `#DCEBD8`/`#2D5A2A` light; Substituted `#E5803A`/`#3A1A06` dark, `#F6DCC6`/`#7A3A0C` light. Flavour notes follow the accent (strong text `#D2AE6A` / `#4A1D22`, fill `#5A3530` / `#F4D8D2`, strong border `#8C6E3A` / `#8E3A3F`, mild border `#8C7870` / `#9C8A7C`, bar = accent) so green only ever means "can make".
+- **One status voice.** `RecipeStatus` (core) is the only wording for a match: "Ready", "Swap 1 · Aperol for Campari", "Needs Campari". A filled dot means makeable; a ring means something is missing, so the three never differ by colour alone. Accent is never used for status.
+- **Cards lift by colour alone:** no borders, no shadows. Corners: 24 heroes and quiz cards, 16 cards, 14 buttons and tiles, 10 small.
+- **Drinks have a colour, not a photo.** `DrinkTint` (core) works it out from the ingredients; `GlassArt` and `ShelfArtView` (`Components/LineArt.swift`) draw the glass and the bottle.
+- **Where the values live:** `EmberPalette` in `NorseMixologyCore` holds every token and `DrinkTint` every drink colour; `Theme/DesignTokens.swift` maps them to SwiftUI and is the only place the app gets a colour or a font. `EmberPaletteTests` pins the contrast floor (text ≥ 4.5:1, meaningful icons ≥ 3:1, both modes), and that the asset catalog matches. The light status colours are darker than on the approved canvas because those fell below, or close to, 4.5:1 on Surface Raised.
+- **Icon and launch artwork:** SVG masters in `ios/design/`; `ios/scripts/render-icons.sh` (needs `brew install librsvg`) renders the `AppIcon` PNGs and the `LaunchMark` images. The launch screen is the `UILaunchScreen` dictionary in `ios/NorseMixology/Info.plist`, with `LaunchBackground` = the Background token so there's no colour jump into the first screen. The wordmark is Cinzel SemiBold (OFL) converted to outlines.
 
-Changed from the spec's starting values to pass the contrast floor: light Text Secondary (`#7A6658` → `#705C4F`, was 4.32:1 on Surface Raised) dark Unavailable / mild note border (`#7E6A62` → `#8C7870`, was 2.64:1), and light Exact (`#3F7A3C` → `#37703A`, was 4.11:1 as body text on Surface Raised). Swap moved from amber to copper so it doesn't read as the brass accent in dark mode. The strong-note fill (`#4A2328` / `#F1E2CF` → `#5A3530` / `#F4D8D2`) equalled Surface Raised, so strong chips on recipe cards looked outlined like mild ones; it must now differ from both surfaces by ΔE ≥ 8 (a hue shift in light, where darker would drop Text Secondary below 4.5:1 on the taste-fit panel).
+Typography: Fraunces (OFL, bundled in `ios/NorseMixology/Fonts`, registered under `UIAppFonts`) for recipe names and screen heroes; SF Pro for everything else. Count 64, recipe hero 38, Display 34, Title 21, Tile title 18 (Fraunces); Heading 17 semibold, Body 15, Caption 13, Overline 11 bold uppercase (SF). All scale with Dynamic Type.
 
-- **Where the values live:** `RunePalette` in `NorseMixologyCore` holds every hex value; `Theme/DesignTokens.swift` maps them to SwiftUI colours and is the only place the app gets a colour. `RunePaletteTests` pins the contrast floor (text ≥ 4.5:1 — including the match colours, which are also used as text — and meaningful icons ≥ 3:1, both modes), the swap/accent hue gap, that `AccentColor` and `LaunchBackground` in the asset catalog match the palette, and that no neon lime is left. The only hard-coded colours are the photo viewer's black backdrop and white spinner.
-- **Icon and launch artwork:** SVG masters in `ios/design/`; `ios/scripts/render-icons.sh` (needs `brew install librsvg`) renders the `AppIcon` PNGs and the `LaunchMark` images. The launch screen is the `UILaunchScreen` dictionary in `ios/NorseMixology/Info.plist` (merged with the generated keys via `INFOPLIST_FILE`), with `LaunchBackground` = the Background token so there's no colour jump into the first screen.
+Tabs: Tonight · Recipes · Cabinet · Saved. Settings opens from the gear on Tonight. `ContentView` re-matches recipes when the catalog loads or the cabinet changes; screens that edit taste or pantry call `RecipeBrowserViewModel.refresh(cabinet:taxonomyStore:)` themselves.
 
-Typography (native system fonts — SF Pro on iOS, Roboto on Android): Display/Title 26sp/pt·800, Section Heading 16sp/pt·600, Body 13sp/pt·400 (secondary colour), Label/Badge 10sp/pt·700 uppercase. No custom font in the app. Carved capitals (Cinzel SemiBold, OFL) appear only in the launch-mark wordmark, converted to outlines in `ios/design/launch-mark-*.svg`, so rendering never needs the font installed. To change the wordmark, re-outline it from the OFL Cinzel variable font in google/fonts (`ofl/cinzel`) at wght 600, e.g. with fontTools `instantiateVariableFont` + `SVGPathPen`.
-
-Android is parked and still uses the previous "Modern Neon Bar" look; it gets the Rune identity when it resumes (#3).
+Android is parked and still uses the previous "Modern Neon Bar" look; it gets this identity when it resumes (#3).
 
 ## iOS Architecture
 

@@ -4,29 +4,45 @@
     "" : {
 
     },
-    "%@ (%lld)" : {
+    "%@" : {
+
+    },
+    "%@ adds %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ (%2$lld)"
+            "value" : "%1$@ adds %2$lld"
           }
         }
       }
     },
+    "%@ come from your pantry." : {
+
+    },
+    "%@ comes from your pantry." : {
+
+    },
     "%@ glass" : {
 
     },
-    "%@, mild" : {
+    "%@ is on your shopping list" : {
 
     },
-    "%@, mild, matches your taste" : {
+    "%@ of 5" : {
 
     },
-    "%@, strong" : {
-
+    "%@ unlocks %lld cocktails" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ unlocks %2$lld cocktails"
+          }
+        }
+      }
     },
-    "%@, strong, matches your taste" : {
+    "%@ unlocks 1 cocktail" : {
 
     },
     "%@. You: %@" : {
@@ -40,9 +56,6 @@
       }
     },
     "%lld" : {
-
-    },
-    "%lld active" : {
 
     },
     "%lld cabinet items" : {
@@ -119,9 +132,6 @@
         }
       }
     },
-    "%lld of 5" : {
-
-    },
     "%lld photos" : {
       "localizations" : {
         "en" : {
@@ -179,6 +189,9 @@
         }
       }
     },
+    "%lld recipes" : {
+
+    },
     "%lld shopping list items" : {
       "localizations" : {
         "en" : {
@@ -201,54 +214,52 @@
         }
       }
     },
-    "+%lld more" : {
+    "+%lld with a swap" : {
 
     },
-    "+%lld ready now · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "+%1$lld ready now · %2$@"
-          }
-        }
-      }
-    },
-    "+%lld ready now · %@, +%lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "+%1$lld ready now · %2$@, +%3$lld"
-          }
-        }
-      }
-    },
     "1 photo" : {
+
+    },
+    "About" : {
 
     },
     "Add %@ to shopping list" : {
 
     },
-    "Add Ingredient" : {
+    "Add a bottle or two, or look through everything." : {
 
     },
-    "Add all missing to shopping list (%lld)" : {
+    "Add all %lld to shopping list" : {
+
+    },
+    "Add Ingredient" : {
 
     },
     "Add photo" : {
 
     },
+    "Add to cabinet" : {
+
+    },
     "Add to Cabinet" : {
 
     },
-    "Add to favourites" : {
+    "Add to list" : {
 
     },
-    "Add what's in your cabinet to get started" : {
+    "Add to shopping list" : {
+
+    },
+    "Add what's on your shelves and the drinks you can make show up here." : {
 
     },
     "Add with brand…" : {
+
+    },
+    "Add your bottles and this is where you'll see what you can make." : {
+
+    },
+    "Add your bottles, mixers and fruit to see what you can make." : {
 
     },
     "Added %lld cabinet items" : {
@@ -370,13 +381,31 @@
     "Adds it to your cabinet. Touch and hold for more options." : {
 
     },
-    "All recipes" : {
+    "All" : {
+
+    },
+    "Allow camera access in Settings to take photos" : {
 
     },
     "Already in your cabinet" : {
 
     },
     "Already up to date" : {
+
+    },
+    "and %lld more if you're happy to swap a bottle" : {
+
+    },
+    "Another bottle or two and the first drinks show up here." : {
+
+    },
+    "Appearance" : {
+
+    },
+    "Auto" : {
+
+    },
+    "Back" : {
 
     },
     "Back up now" : {
@@ -391,10 +420,10 @@
     "Base spirit" : {
 
     },
-    "Based on your taste quiz answers." : {
+    "Based on your taste quiz." : {
 
     },
-    "Based on your taste quiz." : {
+    "Bottles" : {
 
     },
     "Bought %@, move to cabinet" : {
@@ -406,16 +435,10 @@
     "Browse" : {
 
     },
-    "Browse all recipes" : {
-
-    },
     "Buy next" : {
 
     },
     "Cabinet" : {
-
-    },
-    "Can make" : {
 
     },
     "Cancel" : {
@@ -424,13 +447,43 @@
     "Catalog unavailable" : {
 
     },
+    "Choose from Library" : {
+
+    },
     "Clear" : {
 
     },
     "Clear filters" : {
 
     },
+    "Close" : {
+
+    },
+    "Close · one bottle away" : {
+
+    },
+    "Close · with a swap" : {
+
+    },
+    "cocktail right now" : {
+
+    },
+    "cocktail with a swap" : {
+
+    },
+    "Cocktails or ingredients" : {
+
+    },
+    "cocktails right now" : {
+
+    },
+    "cocktails with a swap" : {
+
+    },
     "Confirm" : {
+
+    },
+    "Continue" : {
 
     },
     "Couldn't add that photo" : {
@@ -454,6 +507,9 @@
     "Couldn't save your changes" : {
 
     },
+    "Dark" : {
+
+    },
     "Delete" : {
 
     },
@@ -469,10 +525,22 @@
     "Dismiss" : {
 
     },
+    "Display" : {
+
+    },
     "Done" : {
 
     },
-    "Double tap to choose" : {
+    "Drag to fine-tune. Recipes that match sort first." : {
+
+    },
+    "e.g. Hendrick's" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Everything else is on your shelves or in your pantry." : {
 
     },
     "Everything in this backup is already on this phone." : {
@@ -481,19 +549,28 @@
     "Example brands: %@" : {
 
     },
-    "Favourite" : {
-
-    },
-    "Favourited %@" : {
-
-    },
-    "Favourites" : {
-
-    },
     "Filters" : {
 
     },
-    "Find Recipes" : {
+    "Finish" : {
+
+    },
+    "First step" : {
+
+    },
+    "For my taste" : {
+
+    },
+    "Fresh" : {
+
+    },
+    "from %@" : {
+
+    },
+    "Further off" : {
+
+    },
+    "Garnish" : {
 
     },
     "Gets %lld recipes closer" : {
@@ -505,34 +582,61 @@
     "Glass" : {
 
     },
-    "Hides the substitution note" : {
+    "Have" : {
 
     },
-    "I have %@" : {
+    "How was it? Your rating and notes stay with the recipe." : {
 
     },
-    "I have all of these (%lld)" : {
+    "I have it" : {
+
+    },
+    "I have these" : {
+
+    },
+    "I like both" : {
+
+    },
+    "Ingredients" : {
+
+    },
+    "instead of %@" : {
+
+    },
+    "It has left the catalog." : {
+
+    },
+    "Last backup %@" : {
+
+    },
+    "Leaves your pantry empty. You can set it up in Settings." : {
+
+    },
+    "Light" : {
 
     },
     "Loading recipes" : {
 
     },
+    "Made it? Rate it, add a note or a photo." : {
+
+    },
+    "Make instead, right now" : {
+
+    },
+    "Makes %lld" : {
+
+    },
+    "Measurements" : {
+
+    },
     "Method" : {
 
     },
-    "Missing %lld" : {
+    "Millilitres" : {
 
     },
-    "Missing 1" : {
-
-    },
-    "Missing 1 ingredient" : {
-
-    },
-    "Missing 2" : {
-
-    },
-    "Missing 3+" : {
+    "Mixers" : {
 
     },
     "Mode" : {
@@ -547,52 +651,67 @@
     "My take" : {
 
     },
-    "Needs %@" : {
+    "Nearly there" : {
 
     },
-    "Needs a few subs" : {
-
-    },
-    "Neutral" : {
-
-    },
-    "No Favourites Yet" : {
-
-    },
-    "No Matching Recipes" : {
+    "Next" : {
 
     },
     "No longer in the catalog" : {
 
     },
-    "No preference yet" : {
-
-    },
-    "No preference yet. Retake the quiz to set yours." : {
+    "No preference" : {
 
     },
     "No recipes match" : {
 
     },
-    "None active" : {
+    "No wrong answers. We use this to sort recipes for you." : {
 
     },
     "Not rated" : {
 
     },
-    "Note" : {
+    "Not running low" : {
 
     },
     "Notes" : {
 
     },
+    "Nothing here" : {
+
+    },
+    "Nothing here yet" : {
+
+    },
+    "Nothing is running low. Touch and hold a tile to mark it." : {
+
+    },
     "Nothing on this phone will be deleted." : {
+
+    },
+    "Nothing on this shelf yet." : {
+
+    },
+    "Nothing saved yet" : {
 
     },
     "Nothing to buy" : {
 
     },
+    "Number of drinks" : {
+
+    },
     "OK" : {
+
+    },
+    "on your list" : {
+
+    },
+    "On your list" : {
+
+    },
+    "On your shopping list" : {
 
     },
     "One bottle away" : {
@@ -602,6 +721,27 @@
 
     },
     "Opens the photo" : {
+
+    },
+    "Optional" : {
+
+    },
+    "or" : {
+
+    },
+    "Other recipes match, but they need a swap or another bottle." : {
+
+    },
+    "Ounces" : {
+
+    },
+    "Ounces are rounded to the nearest bar measure, so 22 ml shows as ¾ oz." : {
+
+    },
+    "Pantry" : {
+
+    },
+    "Pantry · always in stock" : {
 
     },
     "Photo %lld of %lld" : {
@@ -614,40 +754,74 @@
         }
       }
     },
-    "Pick a cocktail from the list to see how to make it." : {
+    "Preparing backup…" : {
 
     },
-    "Preparing backup…" : {
+    "Previous question" : {
+
+    },
+    "Put these out" : {
+
+    },
+    "Question %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Question %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Rate it" : {
+
+    },
+    "Rate it, add notes and photos" : {
 
     },
     "Ready" : {
 
     },
-    "Ready · %lld subs" : {
+    "Ready · best for your taste first" : {
 
     },
-    "Ready · 1 sub" : {
+    "Ready · you have everything" : {
 
     },
-    "Recipe Unavailable" : {
+    "Ready now" : {
+
+    },
+    "Ready with a swap" : {
+
+    },
+    "Recipe catalog" : {
 
     },
     "Recipes" : {
 
     },
-    "Recipes or ingredients" : {
+    "Recipes count these as yours without filling your shelves." : {
 
     },
-    "Recipes you love will appear here" : {
+    "Recipes treat these as always in stock, so sours and fizzes show up as makeable. You can change this later in Settings." : {
 
     },
-    "Remove %@ from shopping list" : {
+    "Recipes treat these as yours. They stay off your shelves and never land on the shopping list." : {
 
     },
-    "Remove filter %@" : {
+    "Remove" : {
 
     },
-    "Remove from favourites" : {
+    "Remove from cabinet" : {
+
+    },
+    "Remove from saved" : {
+
+    },
+    "Remove from shopping list" : {
+
+    },
+    "Removes this filter" : {
 
     },
     "Restore" : {
@@ -659,7 +833,7 @@
     "Restore finished" : {
 
     },
-    "Restore from backup…" : {
+    "Restore from a backup" : {
 
     },
     "Restored" : {
@@ -668,7 +842,19 @@
     "Restoring…" : {
 
     },
-    "Retake Quiz" : {
+    "Retake the taste quiz" : {
+
+    },
+    "Running low" : {
+
+    },
+    "Running low · touch and hold a tile to mark it" : {
+
+    },
+    "Save" : {
+
+    },
+    "Saved" : {
 
     },
     "Search" : {
@@ -680,32 +866,51 @@
     "Search ingredients or brands" : {
 
     },
-    "Select a Recipe" : {
+    "See all" : {
+
+    },
+    "See all recipes" : {
+
+    },
+    "See them" : {
+
+    },
+    "Set up" : {
 
     },
     "Settings" : {
 
     },
-    "Shopping list (%lld)" : {
+    "Shelves" : {
 
     },
-    "Show" : {
+    "Shopping list" : {
 
     },
     "Shows the full flavour profile" : {
 
     },
-    "Shows the substitution note" : {
+    "Skål!" : {
 
     },
     "Skip" : {
 
     },
-    "Skips the taste quiz and uses a neutral profile" : {
-
-    },
     "Something went wrong." : {
 
+    },
+    "Start mixing" : {
+
+    },
+    "Step %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        }
+      }
     },
     "Step %lld: %@" : {
       "localizations" : {
@@ -717,16 +922,28 @@
         }
       }
     },
+    "Stock your cabinet" : {
+
+    },
     "Strength" : {
 
     },
     "Style" : {
 
     },
-    "Substitutions" : {
+    "Sugar, eggs, soda water? Set up your pantry" : {
+
+    },
+    "Swap" : {
+
+    },
+    "Take Photo" : {
 
     },
     "Take the taste quiz in Settings to see how this suits you." : {
+
+    },
+    "Tap the heart on a recipe to keep it here." : {
 
     },
     "The biggest gap is %@. Based on your taste quiz." : {
@@ -753,7 +970,7 @@
     "This recipe is no longer available" : {
 
     },
-    "This recipe is no longer available." : {
+    "Tonight" : {
 
     },
     "Try a different search or remove a filter." : {
@@ -762,16 +979,36 @@
     "Two bottles away" : {
 
     },
-    "Unavailable" : {
-
-    },
     "Undo" : {
 
     },
-    "Unfavourite" : {
+    "Unknown ingredient" : {
 
     },
     "Unknown spirit" : {
+
+    },
+    "Unlocks %lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Unlocks %1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "Unlocks %lld · %@ +%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Unlocks %1$lld · %2$@ +%3$lld"
+          }
+        }
+      }
+    },
+    "Updated %@" : {
 
     },
     "Updated %lld ratings and notes" : {
@@ -796,75 +1033,72 @@
         }
       }
     },
-    "Using %@" : {
+    "Version" : {
 
-    },
-    "Using %@ instead of %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Using %1$@ instead of %2$@"
-          }
-        }
-      }
     },
     "What would you change? What did you serve it with?" : {
 
     },
-    "Worth a shopping trip" : {
+    "What's on your shelves?" : {
 
     },
-    "You can make these now" : {
+    "What's usually in your kitchen?" : {
 
     },
-    "You have everything" : {
+    "Which would you rather sip?" : {
 
     },
-    "You haven't taken the taste quiz yet." : {
-
-    },
-    "You're all set!" : {
+    "You can make" : {
 
     },
     "You, from your quiz" : {
 
     },
-    "Your Taste" : {
-
-    },
     "Your cabinet covers every recipe." : {
-
-    },
-    "Your cabinet didn't match any recipes. Try adding some base spirits like gin, rum, or vodka." : {
 
     },
     "Your cabinet is empty" : {
 
     },
+    "Your data" : {
+
+    },
     "Your device couldn't save this change right now. It will be saved automatically when it can — check that your device has free space." : {
 
     },
-    "Your iPhone's own iCloud backup also includes this app's data. Use this to keep a copy you control or to move to a new phone." : {
+    "Your iPhone's iCloud backup already includes this app. Use this to keep a copy you control or move to a new phone." : {
 
     },
     "Your list (%lld)" : {
 
     },
+    "Your pantry · 6 of 6" : {
+
+    },
+    "Your photo of %@" : {
+
+    },
     "Your rating" : {
 
     },
-    "e.g. Hendrick's" : {
+    "Your rating %@" : {
 
     },
-    "🍹 Perfect Match" : {
+    "Your shelves make %lld" : {
 
     },
-    "🔄 Almost There" : {
+    "Your taste" : {
 
     },
-    "🔍 Worth Exploring" : {
-
+    "Your taste · %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your taste · %1$lld of %2$lld"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -73,7 +73,7 @@ final class GroupedAvailabilityTests: XCTestCase {
 
     func testChangingModeKeepsTheFilter() {
         var state = RecipeBrowseState()
-        XCTAssertEqual(state.mode, .canMake)
+        XCTAssertEqual(state.mode, .ready)
         state.filter.toggle(.tag("sour"))
         state.mode = .all
         XCTAssertEqual(state.filter.criteria, [.tag("sour")])

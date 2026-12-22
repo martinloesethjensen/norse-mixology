@@ -1,174 +1,131 @@
 import SwiftUI
 import NorseMixologyCore
 
-/// One ingredient line on the recipe detail screen, showing whether the
-/// cabinet covers it. Substituted rows expand inline to show the note.
+/// One ingredient line: amount, name, and on the right whether you have it.
+/// The amount reads first because that is what you look for while pouring.
 struct IngredientRowView: View {
+    enum Coverage: Equatable {
+        case have
+        /// `source` is the staple it comes from ("Sugar"); nil when it is the staple itself.
+        case pantry(source: String?)
+        case swap(SubstitutionDetail)
+        /// Optional or a garnish, and not owned.
+        case optional
+        case missing
+    }
+
     let name: String
     let ingredient: RecipeIngredient
-    let status: AvailabilityStatus
-    let substitute: SubstitutionDetail?
-    /// Set only for a missing *required* ingredient: shows a trailing "I have it" button that adds it to the cabinet in one tap.
-    var onAdd: (() -> Void)? = nil
-    /// Opens the brand confirmation instead; offered from the "I have it" button's long-press menu.
-    var onAddWithBrand: (() -> Void)? = nil
-    /// Set only for a missing *required* ingredient: toggles it on the shopping list.
-    var onAddToList: (() -> Void)? = nil
-    var isListed = false
+    let coverage: Coverage
     /// The recipe screen's "Makes" stepper; amounts are multiplied by it.
     var servings = 1
-    /// Owned only through the pantry: shows a house and "Pantry" instead of the cabinet tick.
-    var isPantry = false
-    /// "1:1 sugar and hot water…", shown under pantry-made styles whether owned or not.
-    var pantryTip: String? = nil
+    /// "1:1 sugar and hot water…", for pantry-made styles.
+    var pantryTip: String?
+    /// The three below are used only by a missing row.
+    var isListed = false
+    var onAdd: () -> Void = {}
+    var onAddWithBrand: () -> Void = {}
+    var onToggleListed: () -> Void = {}
 
     @AppStorage(VolumeUnit.storageKey) private var volumeUnit: VolumeUnit = .ml
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var isExpanded = false
-    @ScaledMetric(relativeTo: .headline) private var iconWidth: CGFloat = 22
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .subheadline) private var amountWidth: CGFloat = 70
 
     var body: some View {
-        if let substitute {
-            Button {
-                if reduceMotion {
-                    isExpanded.toggle()
-                } else {
-                    withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
-                }
-            } label: {
-                rowContent(substitute: substitute)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(isExpanded ? "Hides the substitution note" : "Shows the substitution note")
-        } else if onAdd != nil || onAddToList != nil {
-            if dynamicTypeSize.isAccessibilitySize {
-                // Large text: keep the name readable and put the buttons underneath.
-                VStack(alignment: .leading, spacing: 4) {
-                    rowContent(substitute: nil)
-                    HStack(spacing: 4) { actionButtons }
-                        .padding(.leading, iconWidth + 12)
-                }
-            } else {
-                HStack(alignment: .top, spacing: 4) {
-                    rowContent(substitute: nil)
-                    actionButtons
+        HStack(alignment: .center, spacing: 12) {
+            Text(verbatim: AmountFormatter.display(ingredient, servings: servings, volume: volumeUnit))
+                .dsText(.body)
+                .fontWeight(.semibold)
+                .foregroundStyle(DesignTokens.accent)
+                .contentTransition(.numericText())
+                .frame(width: amountWidth, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: displayName)
+                    .dsText(.body)
+                    .foregroundStyle(coverage == .missing ? DesignTokens.missing : DesignTokens.textPrimary)
+                if let subtitle {
+                    Text(verbatim: subtitle)
+                        .dsText(.caption)
+                        .foregroundStyle(DesignTokens.textSecondary)
                 }
             }
-        } else {
-            rowContent(substitute: nil)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            trailing
         }
+        .padding(.vertical, 8)
+        .frame(minHeight: 56)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(DesignTokens.surfaceRaised).frame(height: 1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// A swap names what goes in the glass; the subtitle says what it replaces.
+    private var displayName: String {
+        if case .swap(let substitution) = coverage { return substitution.substitute.name }
+        return name
+    }
+
+    private var subtitle: String? {
+        var parts: [String] = []
+        if case .swap(let substitution) = coverage {
+            parts.append(String(localized: "instead of \(substitution.required.name)"))
+        }
+        if let preparation = ingredient.preparation, !preparation.isEmpty { parts.append(preparation) }
+        if let pantryTip {
+            parts.append(pantryTip)
+        } else if case .pantry(let source?) = coverage {
+            parts.append(String(localized: "from \(source)"))
+        }
+        if isListed, coverage == .missing { parts.append(String(localized: "on your list")) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     @ViewBuilder
-    private var actionButtons: some View {
-        if let onAdd {
+    private var trailing: some View {
+        switch coverage {
+        case .have:
+            status("Have", DesignTokens.ready)
+        case .swap:
+            status("Swap", DesignTokens.swap)
+        case .pantry:
+            quiet("Pantry")
+        case .optional:
+            quiet("Optional")
+        case .missing:
             Button(action: onAdd) {
-                Image(systemName: "plus.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(DesignTokens.accent)
-                    .frame(minWidth: 44, minHeight: 44)
+                Text("I have it")
+                    .dsText(.caption)
+                    .fontWeight(.medium)
+                    .foregroundStyle(DesignTokens.textPrimary)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 32)
+                    .overlay(Capsule().strokeBorder(DesignTokens.border, lineWidth: 1))
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .contextMenu {
-                if let onAddWithBrand {
-                    Button("Add with brand…", systemImage: "tag", action: onAddWithBrand)
-                }
+                Button("Add with brand…", systemImage: "tag", action: onAddWithBrand)
+                Button(isListed ? "Remove from shopping list" : "Add to shopping list",
+                       systemImage: isListed ? "cart.badge.minus" : "cart.badge.plus", action: onToggleListed)
             }
-            .accessibilityLabel(Text("I have \(name)"))
-            .accessibilityHint(Text("Adds it to your cabinet. Touch and hold for more options."))
-        }
-        if let onAddToList {
-            Button(action: onAddToList) {
-                Image(systemName: isListed ? "cart.fill" : "cart.badge.plus")
-                    .font(.title3)
-                    .foregroundStyle(isListed ? DesignTokens.accent : DesignTokens.textSecondary)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isListed ? Text("Remove \(name) from shopping list") : Text("Add \(name) to shopping list"))
+            .accessibilityHint("Adds it to your cabinet. Touch and hold for more options.")
         }
     }
 
-    private func rowContent(substitute: SubstitutionDetail?) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: isPantry ? "house.fill" : status.symbolName)
-                    .foregroundStyle(status.color)
-                    .frame(width: iconWidth)
-                    .padding(.top, 1)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(name)
-                        .dsText(.heading)
-                        .foregroundStyle(status == .unavailable ? DesignTokens.textSecondary : DesignTokens.textPrimary)
-
-                    Text(detailLine)
-                        .dsText(.body)
-                        .foregroundStyle(DesignTokens.textSecondary)
-
-                    if let pantryTip {
-                        Text(pantryTip)
-                            .dsText(.body)
-                            .italic()
-                            .foregroundStyle(DesignTokens.textSecondary)
-                    }
-
-                    if let substitute {
-                        Text("Using \(substitute.substitute.name)")
-                            .dsText(.body)
-                            .foregroundStyle(DesignTokens.matchSubstituted)
-                    }
-                }
-
-                Spacer(minLength: 8)
-
-                if substitute != nil {
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(DesignTokens.textSecondary)
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                        .padding(.top, 3)
-                }
-            }
-
-            if let substitute, isExpanded {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(substitute.note)
-                    if let ratioHint = substitute.ratioHint {
-                        Text(ratioHint)
-                    }
-                }
-                .dsText(.body)
-                .foregroundStyle(DesignTokens.textSecondary)
-                .padding(.leading, iconWidth + 12)
-                .transition(.opacity)
-            }
+    private func status(_ title: LocalizedStringKey, _ color: Color) -> some View {
+        HStack(spacing: 6) {
+            StatusDot(color: color)
+            Text(title).dsText(.caption)
         }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(accessibilityStatus)
+        .foregroundStyle(color)
     }
 
-    /// "60ml, freshly squeezed · optional" (or "2 oz, …", scaled for the batch)
-    private var detailLine: String {
-        var parts = [AmountFormatter.display(ingredient, servings: servings, volume: volumeUnit)]
-        if let preparation = ingredient.preparation, !preparation.isEmpty {
-            parts.append(preparation)
-        }
-        var line = parts.joined(separator: ", ")
-        if ingredient.isOptional { line += " · optional" }
-        if isPantry { line += " · Pantry" }
-        return line
-    }
-
-    private var accessibilityStatus: String {
-        switch status {
-        case .exact: return isPantry ? "In your pantry" : "In your cabinet"
-        case .substituted: return "Substituted"
-        case .unavailable: return "Not in your cabinet"
-        }
+    private func quiet(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .dsText(.caption)
+            .foregroundStyle(DesignTokens.textSecondary)
     }
 }

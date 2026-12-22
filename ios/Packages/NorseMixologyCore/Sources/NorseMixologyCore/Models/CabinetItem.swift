@@ -31,6 +31,8 @@ public final class CabinetItem {
     public var flavorAbv: Double
 
     public var dateAdded: Date
+    /// "Running low" mark on the shelf. Has a default so existing stores migrate on their own.
+    public var isRunningLow: Bool = false
 
     public var flavorProfile: FlavorProfile {
         get {
@@ -65,7 +67,8 @@ public final class CabinetItem {
         family: String,
         category: String,
         flavorProfile: FlavorProfile,
-        dateAdded: Date = Date()
+        dateAdded: Date = Date(),
+        isRunningLow: Bool = false
     ) {
         self.id = id
         self.ingredientStyleId = ingredientStyleId
@@ -87,5 +90,6 @@ public final class CabinetItem {
         self.flavorOaky = flavorProfile.oaky
         self.flavorAbv = flavorProfile.abv
         self.dateAdded = dateAdded
+        self.isRunningLow = isRunningLow
     }
 }

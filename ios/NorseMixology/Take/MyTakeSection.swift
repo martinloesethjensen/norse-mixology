@@ -1,7 +1,7 @@
 import SwiftUI
 import NorseMixologyCore
 
-/// "My take" on a recipe: rating, notes and photos. Shown on every recipe screen.
+/// "My take" on a recipe: rating, notes and photos. The recipe screen opens it as a sheet.
 struct MyTakeSection: View {
     let recipe: Recipe
 
@@ -23,11 +23,6 @@ struct MyTakeSection: View {
         let rating = take.rating(for: recipe.id)
 
         VStack(alignment: .leading, spacing: 16) {
-            Text("My take")
-                .dsText(.heading)
-                .foregroundStyle(DesignTokens.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) {
                     stars(rating)

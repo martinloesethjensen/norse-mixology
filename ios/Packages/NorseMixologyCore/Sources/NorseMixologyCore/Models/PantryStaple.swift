@@ -26,6 +26,18 @@ public enum PantryStaple: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    /// What the staple stands in for, where its name doesn't already say so.
+    public var coverage: String? {
+        switch self {
+        case .sugar: return "Covers simple and demerara syrup, and sugar rims"
+        case .honey: return "Covers honey syrup"
+        case .eggs: return "Covers egg white"
+        case .lemonsAndLimes: return "Covers fresh juice, wedges and twists"
+        case .oranges: return "Covers fresh juice, wheels and twists"
+        case .sodaWater, .salt: return nil
+        }
+    }
+
     /// Pre-selected on the onboarding pantry step (spec §3, part 2): the three
     /// almost everyone has. The user can untick them or skip the step.
     public static let onboardingDefaults: Set<PantryStaple> = [.sugar, .sodaWater, .lemonsAndLimes]
