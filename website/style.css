@@ -1,0 +1,105 @@
+@font-face { font-family: Fraunces; src: url(/fonts/Fraunces-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: Fraunces; src: url(/fonts/Fraunces-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+
+/* Ember Hall, from the app's palette. */
+:root {
+  color-scheme: dark light;
+  --background: #14110f; --surface: #1f1a17; --border: #3a322c;
+  --text: #f2e8d8; --text-2: #a89a8a; --accent: #d4af6a;
+  --hero: #7a2630; --on-hero: #f2e8d8; --on-hero-2: #f2d9cf; --hero-line: #e6c98f;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --background: #f7f1e6; --surface: #fffdf8; --border: #d9cbb5;
+    --text: #1c1714; --text-2: #6b5e53; --accent: #7a2630;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--background); color: var(--text);
+  font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+.page { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+h1, h2 { font-family: Fraunces, Georgia, serif; font-weight: 600; line-height: 1.1; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+.top { display: flex; align-items: center; gap: 6px; padding: 20px 0; }
+.top a { display: flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; font: 600 19px/1 Fraunces, Georgia, serif; }
+.top svg { width: 36px; height: 36px; }
+.top span { margin-left: auto; color: var(--text-2); font-size: 15px; }
+
+.intro { padding: 40px 0 44px; max-width: 640px; }
+.intro h1 { font-size: clamp(40px, 7vw, 68px); letter-spacing: -0.015em; }
+.intro p { margin-top: 18px; font-size: 19px; color: var(--text-2); }
+
+/* The shelf: each bottle carries its own piece of the board, so it works however the row wraps. */
+.shelf { display: grid; grid-template-columns: repeat(12, 1fr); row-gap: 22px; }
+.bottle {
+  appearance: none; background: none; border: 0; padding: 0; margin: 0; min-width: 0;
+  font: inherit; font-size: 13px; line-height: 1.25; color: var(--text-2); cursor: pointer;
+  display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent;
+}
+.bottle .stand { display: flex; justify-content: center; border-bottom: 5px solid var(--border); }
+.bottle svg { display: block; height: 96px; width: auto; overflow: visible; margin-bottom: -4px; transition: transform .18s ease-out; }
+.bottle path { stroke: var(--text-2); stroke-width: 1.2; stroke-linejoin: round; fill: transparent; opacity: .55; transition: fill .18s, opacity .18s; }
+.bottle .label { padding: 8px 3px 0; min-height: 41px; }
+.bottle:hover path { opacity: 1; }
+.bottle[aria-pressed="true"] { color: var(--text); font-weight: 600; }
+.bottle[aria-pressed="true"] path { stroke: var(--accent); fill: var(--tint); opacity: 1; }
+.bottle:active svg { transform: translateY(-5px); }
+
+.tonight {
+  position: relative; overflow: hidden; margin-top: 28px; padding: 30px 32px 28px;
+  background: var(--hero); color: var(--on-hero); border-radius: 22px;
+  display: grid; grid-template-columns: 250px 1fr; gap: 12px 40px;
+}
+.tonight .rune { position: absolute; right: -30px; top: -24px; width: 190px; height: 190px; opacity: .14; display: none; }
+.tonight .rune path { stroke: var(--on-hero); }
+.count { font: 600 104px/.95 Fraunces, Georgia, serif; letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
+.tally strong { font-weight: 600; font-size: 19px; }
+.tally p:first-child { color: var(--on-hero-2); }
+.drinks { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 18px; align-content: start; min-height: 160px; }
+.drinks li { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 500 18px/1.2 Fraunces, Georgia, serif; }
+.drinks svg { flex: none; width: 36px; height: 36px; }
+.drinks .outline { fill: none; stroke: var(--hero-line); stroke-width: 1.4; stroke-linejoin: round; }
+.drinks .none { grid-column: 1 / -1; font: inherit; color: var(--on-hero-2); }
+.next { position: relative; grid-column: 1 / -1; min-height: 1.55em; color: var(--on-hero-2); border-top: 1px solid #ffffff26; padding-top: 16px; }
+.next b { color: var(--on-hero); font-weight: 600; }
+.assumes { margin-top: 12px; font-size: 14px; color: var(--text-2); }
+
+.does { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; padding: 88px 0 80px; }
+.does h2 { font-size: 24px; }
+.does p { margin-top: 10px; color: var(--text-2); }
+
+footer { border-top: 1px solid var(--border); padding: 24px 0 44px; font-size: 15px; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 8px 24px; }
+footer span { margin-right: auto; }
+
+.policy { max-width: 660px; padding: 32px 0 80px; }
+.policy h1 { font-size: clamp(36px, 6vw, 52px); }
+.policy h2 { font-size: 23px; margin-top: 40px; }
+.policy p, .policy ul { margin: 12px 0 0; }
+.policy ul { padding-left: 20px; }
+.policy li { margin-top: 6px; }
+.policy .date { color: var(--text-2); font-size: 15px; }
+.policy .short { margin-top: 24px; font-size: 20px; line-height: 1.5; }
+
+@media (max-width: 860px) {
+  .shelf { grid-template-columns: repeat(6, 1fr); }
+  .does { grid-template-columns: 1fr; gap: 30px; padding: 60px 0; max-width: 560px; }
+  .tonight { grid-template-columns: 1fr; padding: 24px 22px; }
+  .tonight .rune { display: block; }
+}
+@media (max-width: 520px) {
+  .intro { padding: 20px 0 32px; }
+  .shelf { grid-template-columns: repeat(4, 1fr); row-gap: 14px; }
+  .bottle svg { height: 78px; }
+  .drinks { grid-template-columns: 1fr 1fr; gap: 4px 12px; min-height: 0; }
+  .drinks li { font-size: 16px; gap: 6px; }
+  .drinks svg { width: 30px; height: 30px; }
+  .count { font-size: 84px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
