@@ -8,7 +8,7 @@ final class BackupTestStore {
     let directory: URL
     let container: ModelContainer
 
-    static let schema = Schema([CabinetItem.self, FavouriteRecipe.self, ShoppingItem.self, RecipeTake.self, RecipePhoto.self])
+    static let schema = AppSchema.schema
 
     init() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("BackupTests-\(UUID().uuidString)", isDirectory: true)

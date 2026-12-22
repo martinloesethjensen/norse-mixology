@@ -89,7 +89,7 @@ struct ContentView: View {
 
 #Preview {
     if let container = try? ModelContainer(
-        for: CabinetItem.self, FavouriteRecipe.self, ShoppingItem.self, RecipeTake.self, RecipePhoto.self,
+        for: AppSchema.schema,
         configurations: ModelConfiguration(isStoredInMemoryOnly: true)
     ) {
         ContentView(showOnboardingInitially: false)
