@@ -62,7 +62,7 @@ function serve() {
   const bottles = say(owned.size, "bottle");
   $("bottles").textContent = `${bottles[0].toUpperCase()}${bottles.slice(1)},`;
   $("drinks").textContent = `${say(n, "drink")}.`;
-  $("drinks").parentElement.classList.toggle("long", n > 20);
+  $("drinks").closest("h1").classList.toggle("long", n > 20);
   [...tiles.values()].forEach((li, i) => {
     if (li.classList.contains("poured")) return;
     li.style.setProperty("--wait", `${0.15 + (i % cols) * 0.07}s`);

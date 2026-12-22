@@ -40,7 +40,7 @@ make android        # cd android && ./gradlew :app:assembleDebug
 
 [`website/`](website/) is the landing page and privacy policy at [norsemixology.app](https://norsemixology.app): plain HTML, CSS and JavaScript, no build step. The front page is `index.html`, `home.css` and `site.js`; its app screens in `screens/` are real screenshots, so retake them when those screens change. Merging a change to it publishes it. `make website` serves it locally, and `make website-shelf` rebuilds the front page's drinks from the bundled catalog.
 
-**Keep `website/privacy/index.html` true.** Any change to what the app stores, sends or downloads needs the matching change there, before that version ships.
+**Keep `website/privacy/index.html` true.** Any change to what the app stores, sends or downloads needs the matching change there, before that version ships. It isn't published for now: `website.yml` leaves it out until the app is close to release.
 
 ## Docs
 
