@@ -100,16 +100,6 @@ struct TonightView: View {
                      : "Another bottle or two and the first drinks show up here.")
                     .dsText(.body)
                     .foregroundStyle(DesignTokens.onHeroSecondary)
-                Button(action: onOpenCabinet) {
-                    Text("Stock your cabinet")
-                        .dsText(.heading)
-                        .foregroundStyle(DesignTokens.hero)
-                        .padding(.horizontal, 20)
-                        .frame(minHeight: 46)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(DesignTokens.onHero))
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 14)
             } else {
                 Text("You can make")
                     .dsText(.body)
@@ -126,6 +116,19 @@ struct TonightView: View {
                         .foregroundStyle(DesignTokens.onHeroSecondary)
                         .padding(.top, 6)
                 }
+            }
+            // The pantry alone can make a drink or two, so an empty cabinet always gets the nudge.
+            if cabinet.isEmpty || ready + swaps == 0 {
+                Button(action: onOpenCabinet) {
+                    Text("Stock your cabinet")
+                        .dsText(.heading)
+                        .foregroundStyle(DesignTokens.hero)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 46)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(DesignTokens.onHero))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 14)
             }
         }
         .foregroundStyle(DesignTokens.onHero)

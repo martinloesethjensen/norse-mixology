@@ -475,10 +475,12 @@ struct RecipeDetailView: View {
             .filter { $0.coverage != .optional }
             .map { line in
                 var name = line.name
+                let preparation = line.ingredient.preparation.flatMap { $0.isEmpty ? nil : $0 }
                 if case .swap(let substitution) = line.coverage { name = substitution.substitute.name }
                 return MixingView.Ingredient(
                     id: line.id, name: name,
-                    amount: AmountFormatter.display(line.ingredient, servings: servings, volume: volumeUnit))
+                    amount: AmountFormatter.display(line.ingredient, servings: servings, volume: volumeUnit),
+                    preparation: preparation)
             }
     }
 

@@ -8,6 +8,8 @@ struct MixingView: View {
         let id: Int
         let name: String
         let amount: String
+        /// "wedges", "peel only": without it "3" of a lemon could mean three lemons.
+        let preparation: String?
     }
 
     let recipe: Recipe
@@ -92,11 +94,18 @@ struct MixingView: View {
                 Image(systemName: isGathered ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(isGathered ? DesignTokens.ready : DesignTokens.border)
-                Text(verbatim: ingredient.name)
-                    .dsText(.heading)
-                    .fontWeight(.regular)
-                    .foregroundStyle(DesignTokens.textPrimary)
-                    .multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: ingredient.name)
+                        .dsText(.heading)
+                        .fontWeight(.regular)
+                        .foregroundStyle(DesignTokens.textPrimary)
+                    if let preparation = ingredient.preparation {
+                        Text(verbatim: preparation)
+                            .dsText(.caption)
+                            .foregroundStyle(DesignTokens.textSecondary)
+                    }
+                }
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 Text(verbatim: ingredient.amount)
                     .dsText(.heading)
