@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Prove a restored phone has every kind of user data intact and reattached to the rebuilt catalog, close any gap the proof finds, and carry the taste profile in the `.nmbackup` file.
+**Goal:** Prove a restored phone has every kind of user data intact and reattached to the rebuilt catalog, close any gap the proof finds, and carry the taste profile and pantry staples in the `.nmbackup` file.
 
-**Architecture:** A test-side "restore image" helper copies only what iOS would back up from a real on-disk SwiftData store into a fresh folder; tests then reopen it, rebuild the catalog from the shipped bundle offline, and check records, photo bytes, preferences and id resolution. A snapshot test guards catalog ids. The backup file gains an optional `tasteProfile` field, restored only onto a phone with no real answers.
+**Architecture:** A test-side "restore image" helper copies only what iOS would back up from a real on-disk SwiftData store into a fresh folder; tests then reopen it, rebuild the catalog from the shipped bundle offline, and check records, photo bytes, preferences and id resolution. A snapshot test guards catalog ids. The backup file gains an optional `tasteProfile` field, restored only onto a phone with no real answers, and an optional `pantry` field whose staples are added to the phone's.
 
 **Tech Stack:** Swift 5.9, SwiftData, XCTest (`swift test` in `ios/Packages/NorseMixologyCore`), SwiftUI app target, AppleArchive (existing).
 
@@ -19,7 +19,8 @@
 - Restore never deletes anything on the phone and never half-applies: a failed save rolls back and leaves preferences untouched.
 - `BackupManifest.formatVersion` stays `2`; the new `tasteProfile` field is optional and additive (older readers ignore unknown keys, newer readers treat a missing key as "no profile").
 - Restore rule for the taste profile: apply the backed-up profile unless the phone's own profile already holds real answers. "Real answers" = `hasCompletedOnboarding == true` and at least one axis not exactly `0.5`. A neutral profile counts as none.
-- Export writes the profile only when it holds real answers.
+- Export writes the profile only when it holds real answers, and the pantry only when it is not empty.
+- Restore rule for the pantry: the result is the union of the phone's staples and the backup's. Never remove one. Unknown staple values are ignored. Applied only after the store save succeeds.
 - Test photo data must be large enough that SwiftData stores it externally; every test that relies on that first asserts the external file exists.
 - No new Swift files in the app target (`ios/NorseMixology`). If one turns out to be needed: never edit the Xcode project by hand; run `make project` and commit the result. All new files below are in `NorseMixologyCore` (a Swift package).
 - Never edit the bundled catalog by hand; only `make catalog` writes it.
@@ -35,7 +36,8 @@ Inputs and conditions the spec implies that no task's headline tests would other
 3. A backup that holds only a taste profile (empty store parts) must still apply it and not report "Already up to date" (Task 7).
 4. A restore whose store save fails must leave the stored taste profile untouched (Task 7).
 5. A restore that applies a profile while the quiz is on screen must move on to the pantry step (Task 8, simulator check).
-6. After a restore from Settings, moving a taste slider must not write the old profile back (Task 8, simulator check).
+6. After a restore from Settings, moving a taste slider or a pantry toggle must not write the old values back (Task 8, simulator check).
+7. Continue on the first-run pantry step must not overwrite a pantry that a restore just added (Task 8, simulator check).
 
 ---
 
@@ -45,7 +47,7 @@ Inputs and conditions the spec implies that no task's headline tests would other
 - Modify `Sources/NorseMixologyCore/Backup/StoreBackupCheck.swift`: cover the whole store folder.
 - Modify `Sources/NorseMixologyCore/ViewModels/RecipeTakeViewModel.swift`: re-check backup inclusion after photos are added.
 - Modify `Sources/NorseMixologyCore/Models/UserTasteProfile.swift`: `hasRealAnswers`.
-- Modify `Backup/BackupManifest.swift`, `BackupWriter.swift`, `BackupReader.swift`, `BackupMerger.swift`, `ViewModels/BackupViewModel.swift`: the taste profile in the file.
+- Modify `Backup/BackupManifest.swift`, `BackupWriter.swift`, `BackupReader.swift`, `BackupMerger.swift`, `ViewModels/BackupViewModel.swift`: the taste profile and pantry in the file.
 - Create tests: `RestoreImage.swift` (helper), `RestoreImageTests.swift`, `NewPhoneRestoreTests.swift`, `CatalogIdSnapshotTests.swift`, `Resources/catalog-ids.json`, `BackupTasteProfileTests.swift`.
 - Modify app: `NorseMixologyApp.swift`, `ContentView.swift`, `Settings/SettingsView.swift`, `Settings/RestoreSummarySheet.swift`, `Localizable.xcstrings`; docs `NORSE_MIXOLOGY_BUILD.md`.
 
@@ -158,7 +160,7 @@ Test data: real ids from the shipped catalog (three recipe ids, two style ids), 
 
 ---
 
-### Task 6: Taste profile in the backup file (format, export, validation)
+### Task 6: Taste profile and pantry in the backup file (format, export, validation)
 
 **Files:**
 - Modify: `Sources/NorseMixologyCore/Models/UserTasteProfile.swift`, `Backup/BackupManifest.swift`, `Backup/BackupWriter.swift`, `Backup/BackupReader.swift`
@@ -171,21 +173,27 @@ Test data: real ids from the shipped catalog (three recipe ids, two style ids), 
   - `BackupWriter.write(container:appVersion:now:temporaryDirectory:availableSpace:defaults:)` gains `defaults: UserDefaults = .standard`, last parameter; it puts `TasteProfileStore.load(defaults:)` into the manifest only when `hasRealAnswers`.
   - `BackupReader` rejects a manifest whose `tasteProfile` has any axis outside `0...1` or non-finite, throwing `BackupError.damaged`.
   - `BackupSummary.hasTasteProfile: Bool`.
+  - `BackupManifest.pantry: [String]?` (public var; init gains `pantry: [String]? = nil` after `tasteProfile`). The writer puts `PantryStore.load(defaults:).map(\.rawValue).sorted()` into it only when not empty.
+  - `BackupSummary.pantryStaples: Int`: how many entries are known `PantryStaple` values.
 
 - [ ] **Step 1: Write the failing tests** in `BackupTasteProfileTests`:
   - `testHasRealAnswers`: false for `UserTasteProfile()`, false for neutral axes with `hasCompletedOnboarding: true`, false for real axes but not completed, true for completed with `sweetness: 0.85`.
   - `testExportCarriesAProfileWithRealAnswers`: write with an injected suite holding a real profile, read the file back with `BackupReader.open`; `manifest.tasteProfile` equals it and `summary.hasTasteProfile` is true.
   - `testExportOmitsANeutralOrUnfinishedProfile`: `manifest.tasteProfile == nil`.
   - `testAnOlderFileWithNoProfileStillOpens`: open the committed `backup-v1.nmbackup` fixture → `tasteProfile == nil`.
+  - `testExportCarriesThePantry`: suite holds `[.sugar, .eggs]` → `manifest.pantry == ["eggs", "sugar"]`, `summary.pantryStaples == 2`.
+  - `testExportOmitsAnEmptyPantry`: `manifest.pantry == nil`.
+  - `testAnUnknownStapleIsNotCounted`: hand-made manifest with `"pantry": ["sugar", "unicorn"]` → opens, `summary.pantryStaples == 1`.
+  - `testAPantryThatIsNotAListOfStringsIsRefused`: `"pantry": [1, 2]` → `BackupError.damaged`.
   - `testAMalformedProfileIsRefusedAsDamaged`: hand-made manifest JSON with `"tasteProfile": {"sweetness": 1.5, ...}` and another with `"sweetness": "high"` → both `BackupError.damaged` (build via `BackupFixtures.archive`).
 - [ ] **Step 2: Run** `swift test --filter BackupTasteProfileTests`. Expected: FAIL (fields missing).
 - [ ] **Step 3: Implement** the interfaces above. Reader: validate in `BackupReader.validate`, beside the cabinet flavour-axis check.
 - [ ] **Step 4: Run** `swift test`. Expected: all pass (existing backup tests unchanged).
-- [ ] **Step 5: Commit** `core: carry the taste profile in the backup file`.
+- [ ] **Step 5: Commit** `core: carry the taste profile and pantry in the backup file`.
 
 ---
 
-### Task 7: Restoring the taste profile
+### Task 7: Restoring the taste profile and pantry
 
 **Files:**
 - Modify: `Sources/NorseMixologyCore/Backup/BackupMerger.swift`, `Sources/NorseMixologyCore/ViewModels/BackupViewModel.swift`
@@ -195,6 +203,7 @@ Test data: real ids from the shipped catalog (three recipe ids, two style ids), 
 - Consumes: Task 6.
 - Produces:
   - `RestoreResult.tasteProfileRestored: Bool = false`; `isEmpty` also requires it to be false.
+  - `RestoreResult.pantryAdded: Int = 0` (staples that were not on the phone before); `isEmpty` also requires it to be 0.
   - `BackupMerger.merge(_:into:save:defaults:)` gains `defaults: UserDefaults = .standard` after `save`. The profile is applied only after the store save succeeds, or when there was nothing to save; a thrown save leaves `defaults` untouched.
   - `BackupViewModel.init(container:appVersion:temporaryDirectory:save:defaults:onRestored:)` gains `defaults: UserDefaults = .standard` before `onRestored`, passed to the writer and the merger.
 
@@ -204,12 +213,16 @@ Test data: real ids from the shipped catalog (three recipe ids, two style ids), 
   - `testRealAnswersOnThePhoneAreNeverOverwritten`: result `tasteProfileRestored == false`, suite unchanged.
   - `testRestoringTwiceAfterTheUserAnsweredKeepsTheNewAnswers` (Review Focus 2): restore, then save different real answers, restore the same file again; the suite holds the newer answers and the second result `isEmpty`.
   - `testAProfileOnlyBackupStillApplies` (Review Focus 3): manifest with only a profile, empty store parts; `tasteProfileRestored == true`, not "up to date".
-  - `testAFailedSaveLeavesTheProfileUntouched` (Review Focus 4): pass a `save` that throws; expect `BackupError.restoreFailed` and the suite unchanged.
+  - `testAFailedSaveLeavesPreferencesUntouched` (Review Focus 4): pass a `save` that throws; expect `BackupError.restoreFailed` and both the profile and the pantry in the suite unchanged.
+  - `testPantryStaplesAreAddedNotReplaced`: phone has `[.salt]`, backup `[.sugar, .eggs]` → phone holds all three, `pantryAdded == 2`.
+  - `testRestoringAPantryTwiceAddsNothing`: second result `pantryAdded == 0` and `isEmpty`.
+  - `testAPantryOnlyBackupIsNotUpToDate`: empty store parts → `pantryAdded > 0`, `isEmpty == false`.
+  - `testAnUnknownStapleIsIgnoredOnRestore`: `["sugar", "unicorn"]` → phone gains only `.sugar`.
   - `testViewModelFinishedStateCarriesTheProfileFlag`: through `BackupViewModel` with an injected suite, `state.restoreResult?.tasteProfileRestored == true`.
 - [ ] **Step 2: Run** the new tests. Expected: FAIL.
-- [ ] **Step 3: Implement.** Decide "apply" from `backup.manifest.tasteProfile` and `TasteProfileStore.load(defaults:).hasRealAnswers`; keep the existing early return when the store result is empty from skipping the profile step (apply the profile before returning in that case, in the same success path).
+- [ ] **Step 3: Implement.** Decide "apply" from `backup.manifest.tasteProfile` and `TasteProfileStore.load(defaults:).hasRealAnswers`; keep the existing early return when the store result is empty from skipping the profile step (apply the profile and pantry before returning in that case, in the same success path). The pantry is `PantryStore.load ∪ backup staples`, saved with `PantryStore.save`.
 - [ ] **Step 4: Run** `swift test`. Expected: all pass.
-- [ ] **Step 5: Commit** `core: restore the taste profile onto a phone with no real answers`.
+- [ ] **Step 5: Commit** `core: restore the taste profile and pantry`.
 
 ---
 
@@ -219,13 +232,13 @@ Test data: real ids from the shipped catalog (three recipe ids, two style ids), 
 - Modify: `ios/NorseMixology/Settings/RestoreSummarySheet.swift` (`summaryView` and `resultView`), `ios/NorseMixology/ContentView.swift`, `ios/NorseMixology/Settings/SettingsView.swift`, `ios/NorseMixology/Localizable.xcstrings` (via `make strings`), `NORSE_MIXOLOGY_BUILD.md`
 
 **Interfaces:**
-- Consumes: `BackupSummary.hasTasteProfile`, `RestoreResult.tasteProfileRestored`, `BackupViewModel.State.restoreResult`, `BackupViewModel` from the environment (already injected in `NorseMixologyApp`).
+- Consumes: `BackupSummary.hasTasteProfile`, `BackupSummary.pantryStaples`, `RestoreResult.tasteProfileRestored`, `RestoreResult.pantryAdded`, `BackupViewModel.State.restoreResult`, `BackupViewModel` from the environment (already injected in `NorseMixologyApp`).
 
-- [ ] **Step 1: Summary lines.** In the "before restoring" list add `line("Taste profile")` when `summary.hasTasteProfile`; in the "after" list add `line("Restored your taste profile")` when `result.tasteProfileRestored`. The "Already up to date" case is unchanged because `isEmpty` now covers the flag.
-- [ ] **Step 2: Skip the quiz.** In `ContentView`, read `BackupViewModel` from the environment and on change of `state.restoreResult?.tasteProfileRestored == true`: if the quiz is showing, set `showPantryStep = true` (animated like the existing step change); then call `refresh()` so recipes re-sort by the restored taste. `backupPresenter()` is already attached to `ContentView`, so the restore sheet is reachable during the quiz.
-- [ ] **Step 2b: Reload Settings.** `SettingsView` holds `profile` and `pantry` in `@State`, loaded once. On the same change, reload both from `TasteProfileStore.load()` and `PantryStore.load()`, or the next slider move saves the old profile over the restored one.
-- [ ] **Step 3: Strings.** Run `make build` (or build in Xcode), then `make strings` so the two new strings are in the String Catalog.
+- [ ] **Step 1: Summary lines.** In the "before restoring" list add `line("Taste profile")` when `summary.hasTasteProfile`; in the "after" list add `line("Restored your taste profile")` when `result.tasteProfileRestored`. Likewise `line("\(summary.pantryStaples) pantry staples")` when above 0, and `line("Added \(result.pantryAdded) pantry staples")` when above 0. The "Already up to date" case is unchanged because `isEmpty` now covers both.
+- [ ] **Step 2: Skip the quiz.** In `ContentView`, read `BackupViewModel` from the environment and on change of `state.restoreResult`, when there is one and `showOnboarding` is true: if `pantryAdded > 0` and (`tasteProfileRestored` or `showPantryStep`), set `showOnboarding = false`; else if `tasteProfileRestored`, set `showPantryStep = true`; else change nothing (the pantry step reads the saved pantry when it appears). Animate like the existing step changes. Then, whenever `tasteProfileRestored` or `pantryAdded > 0`, call `refresh()` so recipes re-match and re-sort. `backupPresenter()` is already attached to `ContentView`, so the restore sheet is reachable during the quiz.
+- [ ] **Step 2b: Reload Settings.** `SettingsView` holds `profile` and `pantry` in `@State`, loaded once. On change of `state.restoreResult`, reload both from `TasteProfileStore.load()` and `PantryStore.load()`, or the next slider move or toggle saves the old values over the restored ones.
+- [ ] **Step 3: Strings.** Run `make build` (or build in Xcode), then `make strings` so the four new strings are in the String Catalog.
 - [ ] **Step 4: Build** with `make build`. Expected: exit 0. Run `make test-swift` once more. Expected: all pass.
-- [ ] **Step 5: Simulator check (Review Focus 5).** On a fresh install showing the quiz, open a `.nmbackup` that carries a real taste profile (make it on another simulator state through Settings → Back up): restoring moves on to the pantry step, and Settings (gear on Tonight) shows those answers. Then, on a phone that skipped the quiz, restore from Settings: the sliders update in place, and moving one keeps the other restored values. On a phone with real answers, restoring leaves them alone. Record what you saw.
-- [ ] **Step 6: Docs.** In `NORSE_MIXOLOGY_BUILD.md` add a short "New-phone restore" section: what the automated test proves and does not, the id-guard rule (retire an id deliberately, never silently), the taste-profile restore rule, and the manual checklist from spec §7 (Settings, Cabinet, Favourites, Shopping, a recipe with a take and photos opening full size, catalog loading without a network).
-- [ ] **Step 7: Commit** `iOS: show and apply the restored taste profile; restore notes`.
+- [ ] **Step 5: Simulator check (Review Focus 5).** On a fresh install showing the quiz, open a `.nmbackup` that carries a real taste profile (make it on another simulator state through Settings → Back up): a backup with a profile and no pantry moves on to the pantry step; one with both closes onboarding, and Settings (gear on Tonight) shows the answers and staples. A backup with a pantry, opened while the pantry step is showing, closes onboarding with the staples kept. Then, on a phone that skipped the quiz, restore from Settings: the sliders update in place, and moving one keeps the other restored values. On a phone with real answers, restoring leaves them alone. Record what you saw.
+- [ ] **Step 6: Docs.** In `NORSE_MIXOLOGY_BUILD.md` add a short "New-phone restore" section: what the automated test proves and does not, the id-guard rule (retire an id deliberately, never silently), the taste-profile and pantry restore rules, and the manual checklist from spec §7 (Settings, Cabinet, Favourites, Shopping, a recipe with a take and photos opening full size, catalog loading without a network).
+- [ ] **Step 7: Commit** `iOS: show and apply the restored taste profile and pantry; restore notes`.

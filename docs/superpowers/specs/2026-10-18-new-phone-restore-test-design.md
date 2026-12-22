@@ -95,8 +95,19 @@ Today the quiz answers live in `UserDefaults` and are left out of the `.nmbackup
 - The restore summary counts the profile (for example "Taste profile restored"), and an empty restore still reads "Already up to date" when nothing changed.
 - The quiz is skipped on that phone only when a completed profile was restored; nothing else changes the onboarding path.
 - Restore is started from Settings, which holds its own copy of the profile and pantry. Settings must reload them when a restore finishes, or the next slider move saves the old neutral profile over the restored one.
-- First run is now two steps (quiz, then pantry). A profile restored while the quiz is up skips the quiz and goes on to the pantry step, because the file does not carry the pantry.
+- First run is now two steps (quiz, then pantry). A profile restored while the quiz is up skips the quiz and goes on to the pantry step, unless the same restore also brought a pantry (see below).
 - Tests: a backup round trip carries the profile; restoring onto a phone whose profile holds real answers leaves it alone; restoring onto a phone with no profile, or a neutral one, applies it, and if the quiz is on screen it closes; an older backup file with no `tasteProfile` still restores everything else; a backup with a malformed profile is refused as damaged rather than half-applied.
+
+### Pantry staples in the backup file (added 2026-12-23, decided by the author)
+
+Pantry staples arrived after this spec was first written and live in `UserDefaults` like the taste profile, so a device restore keeps them and the file did not carry them.
+
+- Optional `pantry` array of staple raw values in the manifest. Export writes it only when the pantry is not empty. `formatVersion` stays 2.
+- Restore **adds** the backed-up staples to the ones on the phone and never removes one (the never-delete rule). As with a deleted favourite, restoring again brings back a staple the user unticked.
+- A staple this app does not know is ignored, as `PantryStore` already does. A `pantry` that is not a list of strings makes the file damaged.
+- The summary counts the staples, and a restore that only adds staples is not "Already up to date".
+- Nothing on screen may later save a stale pantry over a restored one: Settings reloads it, and during first run the pantry step is skipped or left behind when the restore brought staples that would otherwise be overwritten by Continue.
+- Tests: round trip, empty pantry omitted, add without removing, second restore changes nothing, unknown staple ignored, malformed refused, failed save leaves the pantry untouched.
 
 ## 9. Left to the builder
 
