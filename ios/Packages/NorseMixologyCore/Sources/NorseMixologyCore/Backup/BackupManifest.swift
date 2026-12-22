@@ -44,6 +44,8 @@ public struct CabinetRecord: Codable, Equatable, Sendable {
     public var category: String
     public var flavor: FlavorProfile
     public var dateAdded: Date
+    /// Absent in backups made before the mark existed.
+    public var isRunningLow: Bool?
 }
 
 public struct FavouriteRecord: Codable, Equatable, Sendable {
@@ -89,13 +91,14 @@ extension CabinetRecord {
     public init(_ item: CabinetItem) {
         self.init(id: item.id, ingredientStyleId: item.ingredientStyleId, ingredientFamilyId: item.ingredientFamilyId,
                   categoryId: item.categoryId, displayName: item.displayName, brand: item.brand, style: item.style,
-                  family: item.family, category: item.category, flavor: item.flavorProfile, dateAdded: item.dateAdded)
+                  family: item.family, category: item.category, flavor: item.flavorProfile, dateAdded: item.dateAdded,
+                  isRunningLow: item.isRunningLow)
     }
 
     public func makeModel() -> CabinetItem {
         CabinetItem(id: id, ingredientStyleId: ingredientStyleId, ingredientFamilyId: ingredientFamilyId, categoryId: categoryId,
                     displayName: displayName, brand: brand, style: style, family: family, category: category,
-                    flavorProfile: flavor, dateAdded: dateAdded)
+                    flavorProfile: flavor, dateAdded: dateAdded, isRunningLow: isRunningLow ?? false)
     }
 }
 

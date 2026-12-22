@@ -15,6 +15,7 @@ struct NorseMixologyApp: App {
     @State private var showOnboardingInitially: Bool
 
     init() {
+        DSFont.styleNavigationTitles()
         // The container is built explicitly (rather than via `.modelContainer(for:)`)
         // so the app-wide Favourites, Cabinet, ShoppingList and RecipeTake view models can share its main context.
         do {
@@ -93,7 +94,7 @@ struct NorseMixologyApp: App {
         guard !taxonomyStore.isLoaded else { return }
         switch result {
         case .loaded(let catalog):
-            taxonomyStore.load(categories: catalog.categories, recipes: catalog.recipes)
+            taxonomyStore.load(categories: catalog.categories, recipes: catalog.recipes, catalogDate: catalog.meta.generatedAt)
             AppLog.catalog.info("Catalog \(catalog.meta.contentVersion, privacy: .public) (\(catalog.meta.source.rawValue, privacy: .public)) loaded: \(taxonomyStore.styleCount) styles, \(catalog.recipes.count) recipes")
         case .unavailable(let reason):
             AppLog.catalog.error("Catalog unavailable: \(reason, privacy: .public)")

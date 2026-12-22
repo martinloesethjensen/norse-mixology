@@ -20,18 +20,6 @@ final class TasteRankingTests: XCTestCase {
         )
     }
 
-    private func result(
-        name: String, flavorProfile: FlavorProfile,
-        matchType: MatchType = .exact, substitutions: [SubstitutionDetail] = []
-    ) -> RecipeMatchResult {
-        RecipeMatchResult(
-            recipe: recipe(name: name, flavorProfile: flavorProfile),
-            matchScore: matchType == .exact ? 1.0 : 0.8,
-            matchType: matchType,
-            substitutions: substitutions
-        )
-    }
-
     func testSimilarityIgnoresUnquizzedAxes() {
         let a = flavor(oaky: 0.1)
         let b = flavor(oaky: 0.9)
@@ -39,44 +27,24 @@ final class TasteRankingTests: XCTestCase {
         XCTAssertEqual(TasteRanking.similarity(profile, to: a), TasteRanking.similarity(profile, to: b), accuracy: 0.0001)
     }
 
-    func testReorderSortsSweeterRecipeFirstForSweetLeaningProfile() {
-        let dry = result(name: "Dry", flavorProfile: flavor(sweetness: 0.1))
-        let sweet = result(name: "Sweet", flavorProfile: flavor(sweetness: 0.9))
-        let grouped = GroupedMatchResults(results: [dry, sweet])
-        let profile = UserTasteProfile(sweetness: 0.9, hasCompletedOnboarding: true)
-
-        let reordered = TasteRanking.reorder(grouped, toward: profile)
-
-        XCTAssertEqual(reordered.perfect.map(\.recipe.name), ["Sweet", "Dry"])
+    private func order(_ recipes: [Recipe], toward profile: UserTasteProfile) -> [String] {
+        TasteRanking.sorted(recipes, toward: profile) { $0.flavorProfile }.map(\.name)
     }
 
-    func testReorderPreservesOrderWhenOnlyAnUnquizzedAxisDiffers() {
-        let first = result(name: "First", flavorProfile: flavor(oaky: 0.1))
-        let second = result(name: "Second", flavorProfile: flavor(oaky: 0.9))
-        let grouped = GroupedMatchResults(results: [first, second])
-        let profile = UserTasteProfile(bitterness: 0.9, hasCompletedOnboarding: true)
-
-        let reordered = TasteRanking.reorder(grouped, toward: profile)
-
-        XCTAssertEqual(reordered.perfect.map(\.recipe.name), ["First", "Second"])
+    func testSweeterRecipeComesFirstForSweetLeaningProfile() {
+        let recipes = [recipe(name: "Dry", flavorProfile: flavor(sweetness: 0.1)), recipe(name: "Sweet", flavorProfile: flavor(sweetness: 0.9))]
+        XCTAssertEqual(order(recipes, toward: UserTasteProfile(sweetness: 0.9, hasCompletedOnboarding: true)), ["Sweet", "Dry"])
     }
 
-    func testReorderIsNoOpForUncompletedProfile() {
-        let a = result(name: "A", flavorProfile: flavor(sweetness: 0.1))
-        let b = result(name: "B", flavorProfile: flavor(sweetness: 0.9))
-        let grouped = GroupedMatchResults(results: [a, b])
-        let uncompleted = UserTasteProfile(sweetness: 0.9, hasCompletedOnboarding: false)
-
-        XCTAssertEqual(TasteRanking.reorder(grouped, toward: .neutral), grouped)
-        XCTAssertEqual(TasteRanking.reorder(grouped, toward: uncompleted), grouped)
+    func testOrderIsKeptWhenOnlyAnUnquizzedAxisDiffers() {
+        let recipes = [recipe(name: "First", flavorProfile: flavor(oaky: 0.1)), recipe(name: "Second", flavorProfile: flavor(oaky: 0.9))]
+        XCTAssertEqual(order(recipes, toward: UserTasteProfile(bitterness: 0.9, hasCompletedOnboarding: true)), ["First", "Second"])
     }
 
-    func testReorderIsNoOpForSkipPathProfile() {
-        let a = result(name: "A", flavorProfile: flavor(sweetness: 0.1))
-        let b = result(name: "B", flavorProfile: flavor(sweetness: 0.9))
-        let grouped = GroupedMatchResults(results: [a, b])
-        let skipped = UserTasteProfile(hasCompletedOnboarding: true) // all axes default 0.5
-
-        XCTAssertEqual(TasteRanking.reorder(grouped, toward: skipped), grouped)
+    func testUncompletedOrSkippedProfileKeepsTheOrder() {
+        let recipes = [recipe(name: "A", flavorProfile: flavor(sweetness: 0.1)), recipe(name: "B", flavorProfile: flavor(sweetness: 0.9))]
+        XCTAssertEqual(order(recipes, toward: .neutral), ["A", "B"])
+        XCTAssertEqual(order(recipes, toward: UserTasteProfile(sweetness: 0.9, hasCompletedOnboarding: false)), ["A", "B"])
+        XCTAssertEqual(order(recipes, toward: UserTasteProfile(hasCompletedOnboarding: true)), ["A", "B"], "Skip path: all axes 0.5")
     }
 }

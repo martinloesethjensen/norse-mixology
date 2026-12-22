@@ -9,7 +9,7 @@ public enum AvailabilityTier: CaseIterable, Sendable {
 public struct CatalogEntry: Identifiable, Equatable, Sendable {
     public var id: UUID { recipe.id }
     public let recipe: Recipe
-    /// The engine's own result — non-nil exactly when the recipe appears in "Can make".
+    /// The engine's own result — non-nil exactly when the recipe appears under Ready or as a swap.
     public let match: RecipeMatchResult?
     /// Ingredients a cabinet item stands in for — reported even when the recipe
     /// isn't makeable yet, so the detail screen can show them as substituted.

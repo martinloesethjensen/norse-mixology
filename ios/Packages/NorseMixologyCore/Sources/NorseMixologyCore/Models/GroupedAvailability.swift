@@ -45,6 +45,11 @@ public struct GroupedAvailability: Equatable, Sendable {
 
     public var isEmpty: Bool { ready.isEmpty && missing1.isEmpty && missing2.isEmpty && missing3Plus.isEmpty }
 
+    /// Makeable as written.
+    public var exact: [CatalogEntry] { ready.filter { RecipeStatus(entry: $0) == .ready } }
+    /// Makeable with one or more swaps.
+    public var swaps: [CatalogEntry] { ready.filter { RecipeStatus(entry: $0) != .ready } }
+
     public var allIds: [UUID] { (ready + missing1 + missing2 + missing3Plus).map(\.id) }
 
     public func entries(in tier: AvailabilityTier) -> [CatalogEntry] {
@@ -59,9 +64,13 @@ public struct GroupedAvailability: Equatable, Sendable {
     /// Keeps tiers and the order within them.
     public func filtered(by filter: RecipeFilter, index: TaxonomyIndex, ratings: [UUID: Double] = [:]) -> GroupedAvailability {
         guard !filter.isEmpty else { return self }
-        let keep = { (entry: CatalogEntry) in filter.matches(entry.recipe, index: index, ratings: ratings) }
-        return GroupedAvailability(ready: ready.filter(keep), missing1: missing1.filter(keep),
-                                   missing2: missing2.filter(keep), missing3Plus: missing3Plus.filter(keep))
+        return filtered { filter.matches($0.recipe, index: index, ratings: ratings) }
+    }
+
+    /// Keeps tiers and the order within them.
+    public func filtered(where keep: (CatalogEntry) -> Bool) -> GroupedAvailability {
+        GroupedAvailability(ready: ready.filter(keep), missing1: missing1.filter(keep),
+                            missing2: missing2.filter(keep), missing3Plus: missing3Plus.filter(keep))
     }
 }
 
@@ -69,13 +78,17 @@ public struct GroupedAvailability: Equatable, Sendable {
 /// (the app target has no test target).
 public struct RecipeBrowseState: Equatable, Sendable {
     public enum Mode: String, CaseIterable, Sendable {
-        case canMake, all
+        /// Everything needed is owned.
+        case ready
+        /// Makeable with a swap, or one bottle away.
+        case close
+        case all
     }
 
     public var mode: Mode
     public var filter: RecipeFilter
 
-    public init(mode: Mode = .canMake, filter: RecipeFilter = RecipeFilter()) {
+    public init(mode: Mode = .ready, filter: RecipeFilter = RecipeFilter()) {
         self.mode = mode
         self.filter = filter
     }

@@ -17,7 +17,7 @@ struct IngredientDetailView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(title)
-                            .dsText(.display)
+                            .font(.title.weight(.bold))
                             .foregroundStyle(DesignTokens.textPrimary)
                         if !subtitle.isEmpty {
                             Text(subtitle)
@@ -46,8 +46,7 @@ struct IngredientDetailView: View {
                     FlavorBarsView(profile: profile, taste: taste)
                         .padding(18)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(DesignTokens.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(DesignTokens.border, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(DesignTokens.surface))
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,8 +81,7 @@ struct IngredientDetailView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(DesignTokens.noteStrongFill))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(DesignTokens.noteStrongBorder, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(DesignTokens.surfaceRaised))
             .accessibilityElement(children: .combine)
         } else {
             Text("Take the taste quiz in Settings to see how this suits you.")

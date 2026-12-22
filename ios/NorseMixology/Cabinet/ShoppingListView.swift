@@ -11,7 +11,6 @@ struct ShoppingListView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
-    @State private var profile = UserTasteProfile.neutral
     @State private var lastReceipt: BoughtReceipt?
     @State private var boughtCount = 0
     @State private var toastTimer: Task<Void, Never>?
@@ -21,7 +20,7 @@ struct ShoppingListView: View {
     var body: some View {
         let index = taxonomyStore.index
         let entries = shopping.entries(in: index)
-        let suggestions = BuyNextRanking.rank(entries: browser.entries, listedStyleIds: shopping.listedStyleIds, profile: profile)
+        let suggestions = browser.buyNext(listedStyleIds: shopping.listedStyleIds, limit: 5)
 
         Group {
             if !taxonomyStore.recipesLoaded || (browser.entries.isEmpty && !taxonomyStore.recipes.isEmpty) {
@@ -88,7 +87,6 @@ struct ShoppingListView: View {
         }
         .sensoryFeedback(.success, trigger: boughtCount)
         .onAppear {
-            profile = TasteProfileStore.load()
             shopping.pruneOwned(cabinetStyleIds: cabinetStyleIds)
             // Suggestions must reflect the cabinet as it is now, not as the Recipes tab last saw it.
             browser.refresh(cabinet: cabinet.items, taxonomyStore: taxonomyStore)
@@ -98,9 +96,7 @@ struct ShoppingListView: View {
 
     private func sectionHeader(_ title: Text) -> some View {
         title
-            .dsText(.label)
-            .textCase(.uppercase)
-            .tracking(0.6)
+            .dsText(.overline)
             .foregroundStyle(DesignTokens.textSecondary)
             .accessibilityAddTraits(.isHeader)
     }

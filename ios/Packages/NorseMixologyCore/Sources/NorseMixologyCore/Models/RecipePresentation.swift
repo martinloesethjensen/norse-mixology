@@ -4,65 +4,6 @@ import Foundation
 // package rather than in views so it can be unit-tested without a simulator and
 // so the Android port (Phase 9) can mirror the same rules.
 
-/// Match results partitioned into the three sections the Recipe Browser shows.
-/// Order within each group is the engine's order (exact first, then score
-/// descending), which this type never re-sorts.
-public struct GroupedMatchResults: Equatable, Sendable {
-    /// `matchType == .exact` — the cabinet covers every required ingredient.
-    public let perfect: [RecipeMatchResult]
-    /// Partial matches needing at most one substitution.
-    public let almost: [RecipeMatchResult]
-    /// Partial matches needing two or more substitutions.
-    public let exploring: [RecipeMatchResult]
-
-    public init(results: [RecipeMatchResult]) {
-        var perfect: [RecipeMatchResult] = []
-        var almost: [RecipeMatchResult] = []
-        var exploring: [RecipeMatchResult] = []
-
-        for result in results {
-            if result.matchType == .exact {
-                perfect.append(result)
-            } else if result.substitutions.count <= 1 {
-                almost.append(result)
-            } else {
-                exploring.append(result)
-            }
-        }
-
-        self.perfect = perfect
-        self.almost = almost
-        self.exploring = exploring
-    }
-
-    public var isEmpty: Bool { perfect.isEmpty && almost.isEmpty && exploring.isEmpty }
-}
-
-/// What a recipe card's match badge should communicate. Results never include
-/// recipes with unresolved required ingredients, so a card is either fully
-/// covered or needs substitutions; the "unavailable" look is used for
-/// individual ingredient rows (see `AvailabilityStatus`), not for whole cards.
-public enum MatchBadgeState: Equatable, Sendable {
-    case exact
-    case substituted(count: Int)
-
-    public init(result: RecipeMatchResult) {
-        switch result.matchType {
-        case .exact:
-            self = .exact
-        case .partial:
-            self = .substituted(count: max(1, result.substitutions.count))
-        }
-    }
-
-    public var label: String {
-        switch self {
-        case .exact: return "✓ All ingredients"
-        case .substituted(let count): return count == 1 ? "1 sub needed" : "\(count) subs needed"
-        }
-    }
-}
-
 public enum AvailabilityStatus: Equatable, Sendable {
     /// The exact ingredient is in the cabinet.
     case exact
@@ -132,18 +73,6 @@ public extension GlassType {
         case .wineGlass: return "Wine glass"
         }
     }
-
-    /// SF Symbol name. Phase 4 mapping: stemmed glasses → `wineglass`,
-    /// rocks/old-fashioned → `cup.and.saucer`, tall glasses → `cylinder`,
-    /// handled mugs → `mug`.
-    var symbolName: String {
-        switch self {
-        case .coupe, .martini, .flute, .wineGlass: return "wineglass"
-        case .rocks: return "cup.and.saucer"
-        case .highball, .collins, .hurricane: return "cylinder"
-        case .mug: return "mug"
-        }
-    }
 }
 
 public extension Method {
@@ -154,6 +83,17 @@ public extension Method {
         case .build: return "Build"
         case .blend: return "Blend"
         case .throwMethod: return "Throw"
+        }
+    }
+
+    /// How the drink was made, for a recipe's one-line description.
+    var pastTense: String {
+        switch self {
+        case .shake: return "Shaken"
+        case .stir: return "Stirred"
+        case .build: return "Built"
+        case .blend: return "Blended"
+        case .throwMethod: return "Thrown"
         }
     }
 }

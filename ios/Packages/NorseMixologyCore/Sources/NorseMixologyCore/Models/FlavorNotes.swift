@@ -50,6 +50,17 @@ public enum FlavorAxis: CaseIterable, Hashable, Sendable {
         }
     }
 
+    /// Where this axis lives in the user's taste, for reading and changing it.
+    public var tasteKeyPath: WritableKeyPath<UserTasteProfile, Double> {
+        switch self {
+        case .sweet: return \.sweetness
+        case .bitter: return \.bitterness
+        case .smoky: return \.smokiness
+        case .citrus: return \.citrus
+        case .herbal: return \.herbal
+        }
+    }
+
     public func value(in profile: FlavorProfile) -> Double {
         switch self {
         case .sweet: return profile.sweetness
@@ -61,13 +72,7 @@ public enum FlavorAxis: CaseIterable, Hashable, Sendable {
     }
 
     public func value(in profile: UserTasteProfile) -> Double {
-        switch self {
-        case .sweet: return profile.sweetness
-        case .bitter: return profile.bitterness
-        case .smoky: return profile.smokiness
-        case .citrus: return profile.citrus
-        case .herbal: return profile.herbal
-        }
+        profile[keyPath: tasteKeyPath]
     }
 }
 

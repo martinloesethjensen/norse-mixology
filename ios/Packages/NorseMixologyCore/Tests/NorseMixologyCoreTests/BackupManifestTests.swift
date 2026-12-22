@@ -6,6 +6,7 @@ import SwiftData
 final class BackupManifestTests: XCTestCase {
     func testRecordsCarryEveryModelField() {
         let item = BackupFixtures.cabinetItem(name: "Campari", brand: "Campari")
+        item.isRunningLow = true
         let back = CabinetRecord(item).makeModel()
         XCTAssertEqual(back.id, item.id)
         XCTAssertEqual(back.ingredientStyleId, item.ingredientStyleId)
@@ -18,6 +19,7 @@ final class BackupManifestTests: XCTestCase {
         XCTAssertEqual(back.category, item.category)
         XCTAssertEqual(back.flavorProfile, BackupFixtures.flavor)
         XCTAssertEqual(back.dateAdded, item.dateAdded)
+        XCTAssertTrue(back.isRunningLow)
 
         let favourite = FavouriteRecipe(recipeId: UUID(), recipeName: "Negroni", dateFavourited: BackupFixtures.date(2))
         XCTAssertEqual(FavouriteRecord(FavouriteRecord(favourite).makeModel()), FavouriteRecord(favourite))

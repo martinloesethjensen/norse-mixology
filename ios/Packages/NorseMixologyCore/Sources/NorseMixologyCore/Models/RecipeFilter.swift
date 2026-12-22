@@ -171,13 +171,3 @@ public struct RecipeFilterOptions: Equatable, Sendable {
         difficulties = [Difficulty.easy, .medium, .advanced].filter(presentDifficulties.contains)
     }
 }
-
-public extension GroupedMatchResults {
-    /// The Can make view filtered without re-running the engine: tiers and the
-    /// order within them are kept.
-    func filtered(by filter: RecipeFilter, index: TaxonomyIndex, ratings: [UUID: Double] = [:]) -> GroupedMatchResults {
-        guard !filter.isEmpty else { return self }
-        let keep = { (result: RecipeMatchResult) in filter.matches(result.recipe, index: index, ratings: ratings) }
-        return GroupedMatchResults(results: perfect.filter(keep) + almost.filter(keep) + exploring.filter(keep))
-    }
-}

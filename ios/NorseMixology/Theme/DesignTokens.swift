@@ -2,53 +2,69 @@ import SwiftUI
 import UIKit
 import NorseMixologyCore
 
-/// "Rune" tokens — oxblood, brass and bone — for both system appearances
+/// "Ember Hall" tokens: warm charcoal, brass and bone, with oxblood for heroes
 /// (see NORSE_MIXOLOGY_BUILD.md → Design System). The values live in
-/// `RunePalette` (core), where their contrast is unit-tested.
+/// `EmberPalette` (core), where their contrast is unit-tested.
 ///
-/// Every screen takes its colours and text styles from here — nothing else in
-/// the app hard-codes a colour or a font size.
+/// Every screen takes its colours, radii and text styles from here — nothing
+/// else in the app hard-codes a colour or a font size.
 enum DesignTokens {
-    static let background = Color.adaptive(RunePalette.background)
-    static let surface = Color.adaptive(RunePalette.surface)
-    static let surfaceRaised = Color.adaptive(RunePalette.surfaceRaised)
-    static let border = Color.adaptive(RunePalette.border)
-    /// Brass in dark, oxblood in light.
-    static let accent = Color.adaptive(RunePalette.accent)
+    static let background = Color.adaptive(EmberPalette.background)
+    /// Cards. They lift by colour alone: no borders, no shadows.
+    static let surface = Color.adaptive(EmberPalette.surface)
+    /// Tiles and insets on a card.
+    static let surfaceRaised = Color.adaptive(EmberPalette.surfaceRaised)
+    static let border = Color.adaptive(EmberPalette.border)
+    /// Brass in dark, oxblood in light. For actions, never for status.
+    static let accent = Color.adaptive(EmberPalette.accent)
     /// Text on accent fills (the primary button).
-    static let onAccent = Color.adaptive(RunePalette.onAccent)
-    static let textPrimary = Color.adaptive(RunePalette.textPrimary)
-    static let textSecondary = Color.adaptive(RunePalette.textSecondary)
+    static let onAccent = Color.adaptive(EmberPalette.onAccent)
+    static let textPrimary = Color.adaptive(EmberPalette.textPrimary)
+    static let textSecondary = Color.adaptive(EmberPalette.textSecondary)
 
-    static let matchExact = Color.adaptive(RunePalette.matchExact)
-    static let matchSubstituted = Color.adaptive(RunePalette.matchSubstituted)
-    static let matchUnavailable = Color.adaptive(RunePalette.matchUnavailable)
+    static let hero = Color.adaptive(EmberPalette.hero)
+    static let onHero = Color.adaptive(EmberPalette.onHero)
+    static let onHeroSecondary = Color.adaptive(EmberPalette.onHeroSecondary)
+    static let heroLine = Color.adaptive(EmberPalette.heroLine)
 
-    // Match badges: solid in dark, tinted pill with dark text in light.
-    static let matchExactBadgeFill = Color.adaptive(RunePalette.matchExactBadgeFill)
-    static let matchExactBadgeText = Color.adaptive(RunePalette.matchExactBadgeText)
-    static let matchSubstitutedBadgeFill = Color.adaptive(RunePalette.matchSubstitutedBadgeFill)
-    static let matchSubstitutedBadgeText = Color.adaptive(RunePalette.matchSubstitutedBadgeText)
+    static let ready = Color.adaptive(EmberPalette.ready)
+    static let swap = Color.adaptive(EmberPalette.swap)
+    static let missing = Color.adaptive(EmberPalette.missing)
+    static let readyTint = Color.adaptive(EmberPalette.readyTint)
+    static let swapTint = Color.adaptive(EmberPalette.swapTint)
+    static let missingTint = Color.adaptive(EmberPalette.missingTint)
+    static let runningLow = Color.adaptive(EmberPalette.runningLow)
 
-    // Flavour notes (Tasting Dots): strong = tinted fill, mild = outline only.
-    static let noteStrongText = Color.adaptive(RunePalette.noteStrongText)
-    static let noteStrongFill = Color.adaptive(RunePalette.noteStrongFill)
-    static let noteStrongBorder = Color.adaptive(RunePalette.noteStrongBorder)
-    static let noteMildBorder = Color.adaptive(RunePalette.noteMildBorder)
-    static let noteBar = Color.adaptive(RunePalette.noteBar)
+    enum Radius {
+        static let small: CGFloat = 10
+        static let medium: CGFloat = 14
+        static let large: CGFloat = 24
+    }
+
+    /// The margin on both sides of every screen.
+    static let gutter: CGFloat = 20
 }
 
 extension Color {
     /// A palette colour that resolves to its dark or light value following
     /// the system appearance.
     static func adaptive(_ color: PaletteColor) -> Color {
-        Color(uiColor: UIColor { traits in
-            UIColor(hex: traits.userInterfaceStyle == .dark ? color.dark : color.light)
-        })
+        Color(uiColor: .adaptive(color))
+    }
+
+    /// A drink colour (`DrinkTint`), the same in both appearances.
+    init(hex: UInt32) {
+        self.init(uiColor: UIColor(hex: hex))
     }
 }
 
 private extension UIColor {
+    static func adaptive(_ color: PaletteColor) -> UIColor {
+        UIColor { traits in
+            UIColor(hex: traits.userInterfaceStyle == .dark ? color.dark : color.light)
+        }
+    }
+
     convenience init(hex: UInt32) {
         self.init(
             red: CGFloat((hex >> 16) & 0xFF) / 255,
@@ -61,39 +77,67 @@ private extension UIColor {
 
 // MARK: - Typography
 
-/// The Design System's four text roles. Sizes/weights match the spec; they
-/// scale with Dynamic Type via `@ScaledMetric`.
+/// The Design System's text roles. Fraunces is for recipe names and screen
+/// heroes only; everything else is SF Pro. All scale with Dynamic Type.
 enum DSTextStyle {
-    case display   // 26 · 800 — recipe titles
-    case heading   // 16 · 600 — section headings, card names
-    case body      // 13 · 400 — secondary body copy
-    case label     // 10 · 700 — badges (callers add uppercase + tracking)
+    case count      // Fraunces 64 — the number on Tonight
+    case hero       // Fraunces 38 — the name on a recipe's own screen
+    case display    // Fraunces 34 — screen heroes
+    case title      // Fraunces 21 — recipe names on cards
+    case tileTitle  // Fraunces 18 — recipe names on small tiles
+    case heading    // SF 17 semibold
+    case body       // SF 15
+    case caption    // SF 13
+    case overline   // SF 11 bold, uppercase and spaced — section labels
 
     fileprivate var baseSize: CGFloat {
         switch self {
-        case .display: return 26
-        case .heading: return 16
-        case .body: return 13
-        case .label: return 10
-        }
-    }
-
-    fileprivate var weight: Font.Weight {
-        switch self {
-        case .display: return .heavy
-        case .heading: return .semibold
-        case .body: return .regular
-        case .label: return .bold
+        case .count: return 64
+        case .hero: return 38
+        case .display: return 34
+        case .title: return 21
+        case .tileTitle: return 18
+        case .heading: return 17
+        case .body: return 15
+        case .caption: return 13
+        case .overline: return 11
         }
     }
 
     fileprivate var relativeTo: Font.TextStyle {
         switch self {
-        case .display: return .title
-        case .heading: return .headline
-        case .body: return .footnote
-        case .label: return .caption2
+        case .count, .hero, .display: return .largeTitle
+        case .title: return .title3
+        case .tileTitle, .heading: return .headline
+        case .body: return .subheadline
+        case .caption: return .footnote
+        case .overline: return .caption2
         }
+    }
+
+    fileprivate func font(size: CGFloat) -> Font {
+        switch self {
+        case .count, .hero, .display: return .custom(DSFont.serifSemiBold, fixedSize: size)
+        case .title, .tileTitle: return .custom(DSFont.serifMedium, fixedSize: size)
+        case .heading: return .system(size: size, weight: .semibold)
+        case .body, .caption: return .system(size: size)
+        case .overline: return .system(size: size, weight: .bold)
+        }
+    }
+}
+
+/// Fraunces (OFL, see Fonts/OFL.txt), registered in Info.plist's UIAppFonts.
+enum DSFont {
+    static let serifSemiBold = "Fraunces-SemiBold"
+    static let serifMedium = "Fraunces-Medium"
+
+    /// Large navigation titles ("Recipes", "Cabinet") in the display serif. Call once, before any screen exists.
+    @MainActor
+    static func styleNavigationTitles() {
+        guard let font = UIFont(name: serifSemiBold, size: 34) else { return }
+        UINavigationBar.appearance().largeTitleTextAttributes = [
+            .font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font)
+        ]
     }
 }
 
@@ -107,7 +151,10 @@ private struct DSTextModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.font(.system(size: size, weight: style.weight))
+        content
+            .font(style.font(size: size))
+            .tracking(style == .overline ? 1.4 : 0)
+            .textCase(style == .overline ? .uppercase : nil)
     }
 }
 
@@ -117,46 +164,29 @@ extension View {
     }
 }
 
-// MARK: - Match / availability colours
+// MARK: - Status colours
 
-extension MatchBadgeState {
+extension RecipeStatus {
     var color: Color {
         switch self {
-        case .exact: return DesignTokens.matchExact
-        case .substituted: return DesignTokens.matchSubstituted
+        case .ready: return DesignTokens.ready
+        case .swap: return DesignTokens.swap
+        case .needs: return DesignTokens.missing
         }
     }
 
-    var badgeFill: Color {
+    var tint: Color {
         switch self {
-        case .exact: return DesignTokens.matchExactBadgeFill
-        case .substituted: return DesignTokens.matchSubstitutedBadgeFill
+        case .ready: return DesignTokens.readyTint
+        case .swap: return DesignTokens.swapTint
+        case .needs: return DesignTokens.missingTint
         }
     }
 
-    var badgeText: Color {
-        switch self {
-        case .exact: return DesignTokens.matchExactBadgeText
-        case .substituted: return DesignTokens.matchSubstitutedBadgeText
-        }
-    }
-}
-
-extension AvailabilityStatus {
-    var color: Color {
-        switch self {
-        case .exact: return DesignTokens.matchExact
-        case .substituted: return DesignTokens.matchSubstituted
-        case .unavailable: return DesignTokens.matchUnavailable
-        }
-    }
-
-    var symbolName: String {
-        switch self {
-        case .exact: return "checkmark.circle.fill"
-        case .substituted: return "arrow.triangle.2.circlepath.circle.fill"
-        case .unavailable: return "xmark.circle.fill"
-        }
+    /// Missing is a ring, so the three never differ by colour alone.
+    var isHollow: Bool {
+        if case .needs = self { return true }
+        return false
     }
 }
 
@@ -172,6 +202,13 @@ extension View {
     /// Background token shows through.
     func dsListBackground() -> some View {
         scrollContentBackground(.hidden).background(DesignTokens.background)
+    }
+
+    /// A flat card: surface colour, no border.
+    func dsCard(padding: CGFloat = 16, radius: CGFloat = 16) -> some View {
+        self.padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(DesignTokens.surface))
     }
 
     /// Briefly shows `text` as a banner above the bottom edge each time
@@ -213,22 +250,56 @@ private struct TransientNoticeModifier: ViewModifier {
     }
 }
 
-/// The primary call-to-action: filled accent (brass / oxblood), at least 44pt tall.
+/// The primary call-to-action: filled accent (brass / oxblood), 50 pt tall.
 struct DSPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .dsText(.heading)
+            .multilineTextAlignment(.center)
             .foregroundStyle(DesignTokens.onAccent)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 50)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: DesignTokens.Radius.medium, style: .continuous)
                     .fill(DesignTokens.accent.opacity(configuration.isPressed ? 0.8 : 1))
             )
+            .opacity(isEnabled ? 1 : 0.5)
+    }
+}
+
+/// The quieter action beside or instead of a primary one: a hairline outline.
+struct DSOutlineButtonStyle: ButtonStyle {
+    var minHeight: CGFloat = 46
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .dsText(.body)
+            .fontWeight(.semibold)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(isEnabled ? DesignTokens.textPrimary : DesignTokens.textSecondary)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: minHeight)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(configuration.isPressed ? DesignTokens.surfaceRaised : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(DesignTokens.border, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
     }
 }
 
 extension ButtonStyle where Self == DSPrimaryButtonStyle {
     static var dsPrimary: DSPrimaryButtonStyle { DSPrimaryButtonStyle() }
+}
+
+extension ButtonStyle where Self == DSOutlineButtonStyle {
+    static var dsOutline: DSOutlineButtonStyle { DSOutlineButtonStyle() }
 }

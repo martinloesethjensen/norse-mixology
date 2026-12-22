@@ -15,7 +15,7 @@ struct ShoppingItemRow: View {
             Button(action: onBought) {
                 Image(systemName: "circle")
                     .font(.title3)
-                    .foregroundStyle(isGhost ? DesignTokens.matchUnavailable : DesignTokens.accent)
+                    .foregroundStyle(isGhost ? DesignTokens.missing : DesignTokens.accent)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -29,11 +29,11 @@ struct ShoppingItemRow: View {
                     .foregroundStyle(isGhost ? DesignTokens.textSecondary : DesignTokens.textPrimary)
                 if isGhost {
                     Text("No longer in the catalog")
-                        .dsText(.body)
+                        .dsText(.caption)
                         .foregroundStyle(DesignTokens.textSecondary)
                 } else {
                     Text(verbatim: familyName)
-                        .dsText(.body)
+                        .dsText(.caption)
                         .foregroundStyle(DesignTokens.textSecondary)
                 }
             }

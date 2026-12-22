@@ -16,10 +16,12 @@ final class CabinetViewModel {
 
     var isEmpty: Bool { items.isEmpty }
 
-    var groupedItems: [(category: String, items: [CabinetItem])] {
-        let grouped = Dictionary(grouping: items, by: \.category)
-        return grouped.keys.sorted().map { category in
-            (category: category, items: (grouped[category] ?? []).sorted { $0.displayName < $1.displayName })
+    /// Shelves that hold something, top to bottom, each in name order.
+    var shelves: [(shelf: CabinetShelf, items: [CabinetItem])] {
+        let grouped = Dictionary(grouping: items) { CabinetShelf(category: $0.category) }
+        return CabinetShelf.allCases.compactMap { shelf in
+            guard let items = grouped[shelf] else { return nil }
+            return (shelf, items.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending })
         }
     }
 
@@ -53,6 +55,12 @@ final class CabinetViewModel {
 
     func remove(_ item: CabinetItem) {
         CabinetService.remove(item, context: modelContext)
+        refresh()
+    }
+
+    func toggleRunningLow(_ item: CabinetItem) {
+        item.isRunningLow.toggle()
+        try? modelContext.save()
         refresh()
     }
 }

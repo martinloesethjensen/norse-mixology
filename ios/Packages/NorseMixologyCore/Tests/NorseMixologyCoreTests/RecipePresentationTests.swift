@@ -56,82 +56,66 @@ final class RecipePresentationTests: XCTestCase {
         )
     }
 
-    // MARK: - GroupedMatchResults
+    // MARK: - RecipeStatus
 
-    func testGroupsExactPartialWithOneSubAndPartialWithManySubs() {
-        let a = makeStyle("A"), b = makeStyle("B"), c = makeStyle("C"), d = makeStyle("D")
-        let exact = makeResult(name: "Exact", matchType: .exact)
-        let almost = makeResult(name: "Almost", matchType: .partial, substitutions: [makeSubstitution(required: a, substitute: b)])
-        let exploring = makeResult(
-            name: "Exploring",
-            matchType: .partial,
-            substitutions: [makeSubstitution(required: a, substitute: b), makeSubstitution(required: c, substitute: d)]
-        )
-
-        let grouped = GroupedMatchResults(results: [exact, almost, exploring])
-
-        XCTAssertEqual(grouped.perfect.map(\.recipe.name), ["Exact"])
-        XCTAssertEqual(grouped.almost.map(\.recipe.name), ["Almost"])
-        XCTAssertEqual(grouped.exploring.map(\.recipe.name), ["Exploring"])
-        XCTAssertFalse(grouped.isEmpty)
+    private func makeEntry(_ result: RecipeMatchResult) -> CatalogEntry {
+        CatalogEntry(recipe: result.recipe, match: result, substitutions: result.substitutions, missing: [])
     }
 
-    func testExactMatchStaysPerfectEvenWhenAnAcceptedSubstitutionIsPresent() {
-        // A user "accept" override resolves at quality 1.0 → matchType .exact, but the
-        // substitution is still reported. It must not drop into a lower group.
-        let a = makeStyle("A"), b = makeStyle("B")
-        let exactWithSub = makeResult(matchType: .exact, substitutions: [makeSubstitution(required: a, substitute: b)])
-
-        let grouped = GroupedMatchResults(results: [exactWithSub])
-
-        XCTAssertEqual(grouped.perfect.count, 1)
-        XCTAssertTrue(grouped.almost.isEmpty)
-        XCTAssertTrue(grouped.exploring.isEmpty)
+    private func makeEntry(missing: [IngredientStyle]) -> CatalogEntry {
+        CatalogEntry(recipe: makeRecipe(ingredients: []), match: nil, substitutions: [], missing: missing)
     }
 
-    func testGroupingPreservesEngineOrderWithinEachGroup() {
-        let first = makeResult(name: "First", matchType: .exact)
-        let second = makeResult(name: "Second", matchType: .exact)
-        let third = makeResult(name: "Third", matchType: .exact)
+    func testStatusWords() {
+        let campari = makeStyle("Campari"), aperol = makeStyle("Aperol"), gin = makeStyle("Gin")
+        let oneSwap = [makeSubstitution(required: campari, substitute: aperol)]
+        let twoSwaps = oneSwap + [makeSubstitution(required: gin, substitute: aperol)]
 
-        let grouped = GroupedMatchResults(results: [first, second, third])
+        let ready = RecipeStatus(entry: makeEntry(makeResult(matchType: .exact)))
+        XCTAssertEqual(ready.label, "Ready")
+        XCTAssertNil(ready.detail)
 
-        XCTAssertEqual(grouped.perfect.map(\.recipe.name), ["First", "Second", "Third"])
+        let swap = RecipeStatus(entry: makeEntry(makeResult(matchType: .partial, substitutions: oneSwap)))
+        XCTAssertEqual(swap.label, "Swap 1")
+        XCTAssertEqual(swap.detail, "Aperol for Campari")
+
+        let swaps = RecipeStatus(entry: makeEntry(makeResult(matchType: .partial, substitutions: twoSwaps)))
+        XCTAssertEqual(swaps.label, "Swap 2")
+        XCTAssertNil(swaps.detail)
+
+        XCTAssertEqual(RecipeStatus(entry: makeEntry(missing: [campari])).label, "Needs Campari")
+        XCTAssertEqual(RecipeStatus(entry: makeEntry(missing: [campari, gin])).label, "Needs 2 ingredients")
     }
 
-    func testEmptyResultsProduceEmptyGroups() {
-        let grouped = GroupedMatchResults(results: [])
-
-        XCTAssertTrue(grouped.isEmpty)
-        XCTAssertTrue(grouped.perfect.isEmpty && grouped.almost.isEmpty && grouped.exploring.isEmpty)
+    /// A user "accept" override resolves at quality 1.0, so the match is exact, but the
+    /// substitution is still reported. It must not read as a swap.
+    func testExactMatchWithAnAcceptedSubstitutionIsReady() {
+        let substitution = makeSubstitution(required: makeStyle("A"), substitute: makeStyle("B"))
+        XCTAssertEqual(RecipeStatus(entry: makeEntry(makeResult(matchType: .exact, substitutions: [substitution]))), .ready)
     }
 
-    // MARK: - MatchBadgeState
-
-    func testBadgeStateForExactMatch() {
-        let state = MatchBadgeState(result: makeResult(matchType: .exact))
-
-        XCTAssertEqual(state, .exact)
-        XCTAssertEqual(state.label, "✓ All ingredients")
+    func testReadySplitsIntoExactAndSwaps() {
+        let substitution = makeSubstitution(required: makeStyle("A"), substitute: makeStyle("B"))
+        let grouped = GroupedAvailability(entries: [
+            makeEntry(makeResult(name: "Swapped", matchType: .partial, substitutions: [substitution])),
+            makeEntry(makeResult(name: "Exact", matchType: .exact)),
+        ], profile: .neutral)
+        XCTAssertEqual(grouped.exact.map(\.recipe.name), ["Exact"])
+        XCTAssertEqual(grouped.swaps.map(\.recipe.name), ["Swapped"])
     }
 
-    func testBadgeStateForSingleSubstitution() {
-        let a = makeStyle("A"), b = makeStyle("B")
-        let state = MatchBadgeState(result: makeResult(matchType: .partial, substitutions: [makeSubstitution(required: a, substitute: b)]))
+    func testMakeInsteadPrefersSharedIngredientsAndSkipsSwaps() {
+        let gin = makeStyle("Gin"), rum = makeStyle("Rum"), campari = makeStyle("Campari")
+        let wanted = CatalogEntry(recipe: makeRecipe(ingredients: [makeIngredient(gin), makeIngredient(campari)]),
+                                  match: nil, substitutions: [], missing: [campari])
+        let rumDrink = makeEntry(makeResult(name: "Rum drink", matchType: .exact, ingredients: [makeIngredient(rum)]))
+        let ginDrink = makeEntry(makeResult(name: "Gin drink", matchType: .exact, ingredients: [makeIngredient(gin)]))
+        let swapDrink = makeEntry(makeResult(
+            name: "Swap", matchType: .partial, substitutions: [makeSubstitution(required: campari, substitute: rum)],
+            ingredients: [makeIngredient(gin), makeIngredient(campari)]))
 
-        XCTAssertEqual(state, .substituted(count: 1))
-        XCTAssertEqual(state.label, "1 sub needed")
-    }
-
-    func testBadgeStateForMultipleSubstitutions() {
-        let a = makeStyle("A"), b = makeStyle("B"), c = makeStyle("C"), d = makeStyle("D")
-        let state = MatchBadgeState(result: makeResult(
-            matchType: .partial,
-            substitutions: [makeSubstitution(required: a, substitute: b), makeSubstitution(required: c, substitute: d)]
-        ))
-
-        XCTAssertEqual(state, .substituted(count: 2))
-        XCTAssertEqual(state.label, "2 subs needed")
+        XCTAssertEqual(MakeInstead.best(for: wanted, among: [rumDrink, swapDrink, ginDrink])?.recipe.name, "Gin drink")
+        XCTAssertNil(MakeInstead.best(for: ginDrink, among: [rumDrink]), "nothing to replace when it is already makeable")
     }
 
     // MARK: - RecipeAvailability
@@ -181,25 +165,7 @@ final class RecipePresentationTests: XCTestCase {
         XCTAssertEqual(rows.first?.status, .substituted)
     }
 
-    // MARK: - Glass / method / difficulty presentation
-
-    func testEveryGlassTypeMapsToASymbolAndLabel() {
-        let all: [GlassType] = [.coupe, .rocks, .highball, .martini, .collins, .hurricane, .flute, .mug, .wineGlass]
-
-        for glass in all {
-            XCTAssertFalse(glass.symbolName.isEmpty, "\(glass) needs an SF Symbol")
-            XCTAssertFalse(glass.displayName.isEmpty, "\(glass) needs a display name")
-        }
-    }
-
-    func testGlassSymbolsFollowPhaseFourMapping() {
-        XCTAssertEqual(GlassType.coupe.symbolName, "wineglass")
-        XCTAssertEqual(GlassType.martini.symbolName, "wineglass")
-        XCTAssertEqual(GlassType.rocks.symbolName, "cup.and.saucer")
-        XCTAssertEqual(GlassType.highball.symbolName, "cylinder")
-        XCTAssertEqual(GlassType.collins.symbolName, "cylinder")
-        XCTAssertEqual(GlassType.mug.symbolName, "mug")
-    }
+    // MARK: - Method / difficulty presentation
 
     func testMethodAndDifficultyDisplayNames() {
         XCTAssertEqual(Method.shake.displayName, "Shake")
@@ -233,15 +199,16 @@ final class RecipePresentationTests: XCTestCase {
         )
     }
 
-    func testNegroniCabinetPutsNegroniInPerfectMatchWithAllRowsExact() throws {
+    func testNegroniCabinetMakesNegroniReadyWithAllRowsExact() throws {
         let (index, recipes) = try loadBundledIndexAndRecipes()
         let cabinet = try ["London Dry Gin", "Bitter Aperitif", "Sweet/Rosso Vermouth"].map { try cabinetItem($0, index: index) }
 
-        let results = MatchingService.match(cabinet: cabinet, recipes: recipes, index: index)
-        let grouped = GroupedMatchResults(results: results)
-        let negroni = try XCTUnwrap(grouped.perfect.first { $0.recipe.name == "Negroni" })
+        let entries = CatalogAvailability.evaluate(recipes: recipes, cabinet: cabinet, index: index)
+        let grouped = GroupedAvailability(entries: entries, profile: .neutral)
+        let negroni = try XCTUnwrap(grouped.exact.first { $0.recipe.name == "Negroni" })
+        XCTAssertEqual(DrinkTint(recipe: negroni.recipe, index: index), .red)
 
-        let rows = RecipeAvailability.rows(for: negroni, cabinetStyleIds: Set(cabinet.map(\.ingredientStyleId)))
+        let rows = RecipeAvailability.rows(for: negroni.recipe, substitutions: negroni.substitutions, cabinetStyleIds: Set(cabinet.map(\.ingredientStyleId)))
         let statusByName = Dictionary(uniqueKeysWithValues: rows.map { (index.stylesById[$0.ingredient.ingredientStyleId]?.name ?? "?", $0.status) })
 
         XCTAssertEqual(statusByName["London Dry Gin"], .exact)
@@ -252,21 +219,21 @@ final class RecipePresentationTests: XCTestCase {
         XCTAssertEqual(statusByName["Orange Wheel"], .unavailable)
     }
 
-    func testSwappingGinForSameFamilyGinMovesNegroniToAlmostThereWithSubstitutionRow() throws {
+    func testSwappingGinForSameFamilyGinMakesNegroniASwap() throws {
         let (index, recipes) = try loadBundledIndexAndRecipes()
         // Recipe calls for London Dry Gin; the cabinet only has a different gin style.
         let cabinet = try ["Contemporary Gin", "Bitter Aperitif", "Sweet/Rosso Vermouth"].map { try cabinetItem($0, index: index) }
 
-        let results = MatchingService.match(cabinet: cabinet, recipes: recipes, index: index)
-        let grouped = GroupedMatchResults(results: results)
-        let negroni = try XCTUnwrap(grouped.almost.first { $0.recipe.name == "Negroni" })
+        let entries = CatalogAvailability.evaluate(recipes: recipes, cabinet: cabinet, index: index)
+        let grouped = GroupedAvailability(entries: entries, profile: .neutral)
+        let negroni = try XCTUnwrap(grouped.swaps.first { $0.recipe.name == "Negroni" })
 
-        let rows = RecipeAvailability.rows(for: negroni, cabinetStyleIds: Set(cabinet.map(\.ingredientStyleId)))
+        let rows = RecipeAvailability.rows(for: negroni.recipe, substitutions: negroni.substitutions, cabinetStyleIds: Set(cabinet.map(\.ingredientStyleId)))
         let substituted = rows.filter { $0.status == .substituted }
 
         XCTAssertEqual(substituted.count, 1)
         XCTAssertEqual(substituted.first?.substitution?.required.name, "London Dry Gin")
         XCTAssertEqual(substituted.first?.substitution?.substitute.name, "Contemporary Gin")
-        XCTAssertEqual(MatchBadgeState(result: negroni), .substituted(count: 1))
+        XCTAssertEqual(RecipeStatus(entry: negroni).detail, "Contemporary Gin for London Dry Gin")
     }
 }

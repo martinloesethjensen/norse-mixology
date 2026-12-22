@@ -13,7 +13,7 @@ struct BuyNextRow: View {
                     .dsText(.heading)
                     .foregroundStyle(DesignTokens.textPrimary)
                 subtitle
-                    .dsText(.body)
+                    .dsText(.caption)
                     .foregroundStyle(DesignTokens.textSecondary)
             }
             .accessibilityElement(children: .combine)
@@ -30,7 +30,7 @@ struct BuyNextRow: View {
         }
     }
 
-    /// "+3 ready now · Last Word, Alaska, +1" or "Gets 24 recipes closer".
+    /// "Unlocks 3 · Last Word, Alaska +1" or "Gets 24 recipes closer".
     private var subtitle: Text {
         guard suggestion.readyNow > 0 else {
             return suggestion.movesCloser == 1
@@ -40,7 +40,7 @@ struct BuyNextRow: View {
         let shown = suggestion.readyNowRecipeNames.prefix(2).joined(separator: ", ")
         let more = suggestion.readyNowRecipeNames.count - 2
         return more > 0
-            ? Text("+\(suggestion.readyNow) ready now · \(shown), +\(more)")
-            : Text("+\(suggestion.readyNow) ready now · \(shown)")
+            ? Text("Unlocks \(suggestion.readyNow) · \(shown) +\(more)")
+            : Text("Unlocks \(suggestion.readyNow) · \(shown)")
     }
 }

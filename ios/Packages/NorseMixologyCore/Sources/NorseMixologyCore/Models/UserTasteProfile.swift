@@ -2,7 +2,7 @@ import Foundation
 
 /// The user's flavour leanings on the 5 axes quizzed during onboarding
 /// (see `Phases/Phase 11 - iOS Taste Profile & Animated Onboarding.md`).
-/// Used only to break ties within an already-computed `GroupedMatchResults`
+/// Used only to break ties within an already-computed `GroupedAvailability`
 /// tier — never fed into `MatchingService`/`matchScore`.
 ///
 /// Deliberately has no `floral`/`spice`/`fruity`/`oaky` fields: those axes

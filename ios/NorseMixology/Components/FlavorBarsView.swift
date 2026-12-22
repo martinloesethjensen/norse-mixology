@@ -83,7 +83,7 @@ struct FlavorBarsView: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(DesignTokens.border).frame(height: 8)
                 Capsule()
-                    .fill(DesignTokens.noteBar)
+                    .fill(DesignTokens.accent)
                     .frame(width: max(0, min(1, value)) * width, height: 8)
                 if let you {
                     YouMarker(size: 8)
@@ -109,7 +109,7 @@ struct FlavorBarsView: View {
 
     private var legendThisIngredient: some View {
         HStack(spacing: 8) {
-            Capsule().fill(DesignTokens.noteBar).frame(width: 22, height: 8)
+            Capsule().fill(DesignTokens.accent).frame(width: 22, height: 8)
             Text("This ingredient").fixedSize(horizontal: true, vertical: false)
         }
     }
