@@ -53,9 +53,14 @@ struct RecipeDetailView: View {
         }
         .ignoresSafeArea(edges: .top)
         .dsScreenBackground()
-        .overlay(alignment: .top) { topButtons }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-        .toolbar(.hidden, for: .navigationBar)
+        // Our own buttons sit in the real bar. Hiding the bar instead brings the system
+        // back button back when the recipe is opened from an active search.
+        .toolbar { topButtons }
+        .toolbar(.visible, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .tabBar)
         .keepsSwipeBack()
         .task(id: take.photoCounts[recipe.id] ?? 0) { loadHeroPhoto() }
@@ -112,18 +117,30 @@ struct RecipeDetailView: View {
         heroPhoto = UIImage(data: take.fullImage(id: first.id) ?? first.thumbnail)
     }
 
-    private var topButtons: some View {
-        HStack {
-            roundButton("chevron.left", color: DesignTokens.onHero) { dismiss() }
-                .accessibilityLabel("Back")
-            Spacer()
-            roundButton(isFavourite ? "heart.fill" : "heart", color: DesignTokens.heroLine, action: toggleFavourite)
-                .scaleEffect(heartIsPulsing ? 1.2 : 1)
-                .sensoryFeedback(.impact(weight: .medium), trigger: isFavourite)
-                .accessibilityLabel(isFavourite ? "Remove from saved" : "Save")
+    @ToolbarContentBuilder
+    private var topButtons: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            // The buttons bring their own dark circle, so the system's glass stays off.
+            ToolbarItem(placement: .topBarLeading) { backButton }
+                .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .topBarTrailing) { heartButton }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) { backButton }
+            ToolbarItem(placement: .topBarTrailing) { heartButton }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
+    }
+
+    private var backButton: some View {
+        roundButton("chevron.left", color: DesignTokens.onHero) { dismiss() }
+            .accessibilityLabel("Back")
+    }
+
+    private var heartButton: some View {
+        roundButton(isFavourite ? "heart.fill" : "heart", color: DesignTokens.heroLine, action: toggleFavourite)
+            .scaleEffect(heartIsPulsing ? 1.2 : 1)
+            .sensoryFeedback(.impact(weight: .medium), trigger: isFavourite)
+            .accessibilityLabel(isFavourite ? "Remove from saved" : "Save")
     }
 
     private func roundButton(_ symbol: String, color: Color, action: @escaping () -> Void) -> some View {
