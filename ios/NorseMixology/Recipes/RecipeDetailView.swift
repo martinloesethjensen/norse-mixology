@@ -132,7 +132,9 @@ struct RecipeDetailView: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(color)
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(Color(hex: EmberPalette.background.dark).opacity(0.55)))
+                // Solid enough, with an edge, to stay a button over the text that scrolls under it.
+                .background(Circle().fill(Color(hex: EmberPalette.background.dark).opacity(0.95)))
+                .overlay(Circle().strokeBorder(Color(hex: EmberPalette.border.dark), lineWidth: 1))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

@@ -47,6 +47,8 @@ struct ContentView: View {
             }
         }
         .environment(recipeBrowserViewModel)
+        // Set here too: the tab bar doesn't pick up the asset catalog's accent colour.
+        .tint(DesignTokens.accent)
         .preferredColorScheme(appearance.colorScheme)
         .onChange(of: taxonomyStore.recipesLoaded, initial: true) { refresh() }
         .onChange(of: cabinet.items.map(\.ingredientStyleId)) { refresh() }

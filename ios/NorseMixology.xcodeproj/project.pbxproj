@@ -94,7 +94,7 @@
 		540B0530F9C757852122D3D7 /* RecipeBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeBrowserView.swift; sourceTree = "<group>"; };
 		54A08477F19ECB8CDA823F8F /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		55AAC2E477A9CD66B36F387D /* TakePhotoStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakePhotoStrip.swift; sourceTree = "<group>"; };
-		5723BA8566F1EFFAFE75CACC /* Fraunces-Medium.ttf */ = {isa = PBXFileReference; path = "Fraunces-Medium.ttf"; sourceTree = "<group>"; };
+		5723BA8566F1EFFAFE75CACC /* Fraunces-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fraunces-Medium.ttf"; sourceTree = "<group>"; };
 		5799D9FDE8CD9BA98424AB81 /* taxonomy.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = taxonomy.json; sourceTree = "<group>"; };
 		59338C4F82147FB76FBE0751 /* MyTakeSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyTakeSection.swift; sourceTree = "<group>"; };
 		5E48F0C6C5805CF318C2415F /* RecipeFilterSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeFilterSheet.swift; sourceTree = "<group>"; };
@@ -126,7 +126,7 @@
 		D24F6F076A0150460DDA4B19 /* recipes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = recipes.json; sourceTree = "<group>"; };
 		D40BFB481FBF6BE13016628E /* NorseMixologyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NorseMixologyApp.swift; sourceTree = "<group>"; };
 		DC25C6E33731F910EACE816E /* MixingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MixingView.swift; sourceTree = "<group>"; };
-		DFF0BFF3B02558D8B06372C9 /* Fraunces-SemiBold.ttf */ = {isa = PBXFileReference; path = "Fraunces-SemiBold.ttf"; sourceTree = "<group>"; };
+		DFF0BFF3B02558D8B06372C9 /* Fraunces-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fraunces-SemiBold.ttf"; sourceTree = "<group>"; };
 		EAA776C42661A638E4752F36 /* RecipeCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeCard.swift; sourceTree = "<group>"; };
 		EAB9F51908C3BBE04BA95C93 /* AddIngredientViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddIngredientViewModel.swift; sourceTree = "<group>"; };
 		ED4BD23DBD7E010C9AB9D2F8 /* YouMarker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouMarker.swift; sourceTree = "<group>"; };

@@ -228,7 +228,7 @@ struct TonightView: View {
             Button("Add to shopping list") {
                 addedStyleName = suggestion.style.name
                 withAnimation {
-                    shopping.add(suggestion.style, cabinetStyleIds: browser.cabinetStyleIds)
+                    _ = shopping.add(suggestion.style, cabinetStyleIds: browser.cabinetStyleIds)
                 }
                 addedCount += 1
             }
