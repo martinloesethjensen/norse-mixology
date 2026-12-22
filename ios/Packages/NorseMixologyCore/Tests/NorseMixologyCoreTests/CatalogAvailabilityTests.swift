@@ -97,7 +97,7 @@ final class CatalogAvailabilityTests: XCTestCase {
     func testMuddledHerbsAreRequiredButAGarnishCherryIsNot() throws {
         let entries = CatalogAvailability.evaluate(
             recipes: recipes,
-            cabinet: try cabinet("White/Blanco Rum", "Lime Juice", "Simple Syrup", "Soda Water",
+            cabinet: try cabinet("White/Blanco Rum", "Lime Juice", "Simple Syrup", "Club Soda",
                                  "Rye Whiskey", "Sweet/Rosso Vermouth", "Angostura Bitters"),
             index: index)
         XCTAssertEqual(try entry("Mojito", in: entries).missing.map(\.name), ["Fresh Mint"])
