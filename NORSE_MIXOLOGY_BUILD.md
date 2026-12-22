@@ -153,7 +153,7 @@ Pure presentation logic lives in `NorseMixologyCore` (`RecipePresentation.swift`
 
 ## Catalog delivery (iOS)
 
-- **Source:** `https://martinloeseth.dev/norse-catalog/v1/manifest.json` → content-hashed `taxonomy.<sha8>.json` / `recipes.<sha8>.json`. Spec: `docs/superpowers/specs/2026-09-23-catalog-delivery-design.md`.
+- **Source:** `https://catalog.norsemixology.app/v1/manifest.json` → content-hashed `taxonomy.<sha8>.json` / `recipes.<sha8>.json`. Spec: `docs/superpowers/specs/2026-09-23-catalog-delivery-design.md`.
 - **On device:** `Application Support/Catalog/catalog.sqlite` (GRDB, `STRICT` tables, foreign keys, 0–1 `CHECK`s, `user_version` = `CatalogSchema.version`). Built only by `CatalogImporter` from hash-verified JSON; read only by `CatalogDatabase` (read-only, then closed — `TaxonomyStore` holds the catalog in memory).
 - **Launch:** `CatalogBootstrap` removes staging leftovers, loads the live DB, and rebuilds from the bundled snapshot if it's missing, corrupt, a different schema version, or older than the bundle. If that fails it keeps an older valid DB, else the app shows "Catalog unavailable".
 - **Refresh:** `CatalogUpdater` runs after the UI is up on every cold launch: conditional GET with the stored ETag, 64 KB manifest cap, 2 MB file caps enforced while streaming, SHA-256 checks, import into `catalog.new.sqlite`, atomic replace. New content applies on the **next** launch. A manifest whose `generatedAt` isn't newer than the current catalog is ignored; one dated more than 24 h past the device clock is rejected, so it can't pin the device and block every later update.
