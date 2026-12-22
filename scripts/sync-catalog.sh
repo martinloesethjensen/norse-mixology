@@ -5,11 +5,11 @@
 # app's trusted keys (CatalogConfig.signingKeys) and every hash before writing anything.
 #
 # Usage: scripts/sync-catalog.sh [BASE_URL]
-#   BASE_URL defaults to https://martinloeseth.dev/norse-catalog
+#   BASE_URL defaults to https://catalog.norsemixology.app
 #   Needs OpenSSL 3 for Ed25519 (macOS: brew install openssl@3, then set OPENSSL to its path).
 set -euo pipefail
 
-BASE="${1:-https://martinloeseth.dev/norse-catalog}/v1"
+BASE="${1:-https://catalog.norsemixology.app}/v1"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OPENSSL="${OPENSSL:-openssl}"
 TMP="$(mktemp -d)"

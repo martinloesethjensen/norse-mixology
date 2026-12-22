@@ -2,7 +2,7 @@ import Foundation
 import NorseMixologyCore
 
 enum CatalogConfig {
-    static let baseURL = URL(string: "https://martinloeseth.dev/norse-catalog/")!
+    static let baseURL = URL(string: "https://catalog.norsemixology.app/")!
     /// Ed25519 public keys (raw, base64) trusted to sign the catalog manifest:
     /// the line `make keygen` prints in norse-catalog. Empty until the first key is
     /// made, so the refresh fails closed and the app keeps its current catalog.

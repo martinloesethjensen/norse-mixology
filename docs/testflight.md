@@ -57,5 +57,5 @@ Items marked **(guess)** are my best reading of Apple's current rules or of this
 ## Worth knowing before the first build
 
 - **iPhone only**: the project currently targets iPhone and iPad (`TARGETED_DEVICE_FAMILY = "1,2"`). That's being changed in a separate piece of work. TestFlight works either way, but an iPad-capable app needs iPad screenshots at App Store release.
-- **Catalog refresh URL**: issue #7 notes a mismatch between the catalog URL in the app and where `norse-catalog` actually publishes. Testers would just keep the bundled catalog if the refresh fails, but it's worth fixing before handing builds out.
+- **Catalog refresh**: the app reads `https://catalog.norsemixology.app/v1/`, but the refresh stays off until the first signing key exists (norse-catalog, `docs/signing.md`). Until then testers keep the catalog bundled in the build.
 - **App Privacy questionnaire** in App Store Connect ("Data Not Collected" matches the manifest) is only required for the App Store release, not for TestFlight. **(guess)**
