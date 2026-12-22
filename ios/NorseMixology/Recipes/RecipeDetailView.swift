@@ -26,8 +26,13 @@ struct RecipeDetailView: View {
     @State private var isShowingTake = false
     @State private var heroPhoto: UIImage?
     @State private var heartIsPulsing = false
+    @State private var heroIsUnderBar = true
     /// Read when the screen opens; Settings and the Cabinet edit the pantry elsewhere.
     @State private var pantryStaples = PantryStore.load()
+
+    private static let heroHeight: CGFloat = 330
+    /// Status bar and navigation bar together, roughly.
+    private static let barHeight: CGFloat = 116
 
     private var recipe: Recipe { entry.recipe }
     private var status: RecipeStatus { RecipeStatus(entry: entry) }
@@ -52,6 +57,7 @@ struct RecipeDetailView: View {
             }
         }
         .ignoresSafeArea(edges: .top)
+        .hidesTopScrollEdge($heroIsUnderBar, until: Self.heroHeight - Self.barHeight)
         .dsScreenBackground()
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         // Our own buttons sit in the real bar. Hiding the bar instead brings the system
@@ -103,7 +109,7 @@ struct RecipeDetailView: View {
                     .padding(.bottom, 22)
             }
         }
-        .frame(height: 330)
+        .frame(height: Self.heroHeight)
         .frame(maxWidth: .infinity)
         .clipped()
     }
@@ -571,5 +577,21 @@ private struct TakeSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+private extension View {
+    /// iOS 26 frosts whatever scrolls behind a navigation bar, which would put a pale
+    /// strip across the hero. Text still needs it to keep the clock readable.
+    @ViewBuilder
+    func hidesTopScrollEdge(_ isHidden: Binding<Bool>, until offset: CGFloat) -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectHidden(isHidden.wrappedValue, for: .top)
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y < offset } action: { _, isAbove in
+                    isHidden.wrappedValue = isAbove
+                }
+        } else {
+            self
+        }
     }
 }
