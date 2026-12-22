@@ -45,16 +45,21 @@ final class RestoreImageTests: XCTestCase {
     func testCachesAndTmpAreSkipped() throws {
         try write("c", to: "Caches/cached.bin")
         try write("t", to: "tmp/scratch.bin")
-        // The rule is about the two top-level folders, not every item with that name.
+        // Where an app's caches live when the root is shaped like its container.
+        try write("l", to: "Library/Caches/cached.bin")
+        // The rule is about those three folders, not every item with such a name.
         try write("n", to: "Documents/tmp/kept.txt")
         try write("k", to: "Documents/Caches")
+        try write("a", to: "Library/Application Support/Caches/kept.txt")
 
         try RestoreImage.make(from: source, to: image)
 
         XCTAssertFalse(exists("Caches"))
         XCTAssertFalse(exists("tmp"))
+        XCTAssertFalse(exists("Library/Caches"))
         XCTAssertTrue(exists("Documents/tmp/kept.txt"))
         XCTAssertTrue(exists("Documents/Caches"))
+        XCTAssertTrue(exists("Library/Application Support/Caches/kept.txt"))
     }
 
     func testHiddenFoldersAreCopied() throws {
