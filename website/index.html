@@ -12,35 +12,42 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://norsemixology.app/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#14110f" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f7f1e6" media="(prefers-color-scheme: light)">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/style.css">
+<meta name="theme-color" content="#14110f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="home">
+<div class="scene" id="scene">
+<canvas id="canvas" aria-hidden="true"></canvas>
 <div class="page">
 <header class="top">
   <a href="/"><svg viewBox="22 18 76 86" aria-hidden="true"><path d="M60 92 60 30M60 62 34 32M60 62 86 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square"/></svg> Norse Mixology</a>
   <span>Coming to iPhone</span>
 </header>
-<main>
   <section class="intro">
-    <h1>What can you make tonight?</h1>
+    <div>
+    <h1><span>What can you</span> <span>make tonight?</span></h1>
     <p>Norse Mixology knows your bottles and finds the cocktails in them. Here's a small shelf to try it on: tap what you own.</p>
+    </div>
+    <div class="mark" id="mark"></div>
   </section>
 
   <div class="shelf" id="shelf" role="group" aria-label="Bottles you own"></div>
+</div>
+</div>
 
-  <section class="tonight">
+<div class="page">
+<main>
+  <section class="tonight" id="tonight">
     <svg class="rune" viewBox="22 18 76 86" aria-hidden="true"><path d="M60 92 60 30M60 62 34 32M60 62 86 32" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square"/></svg>
-    <div class="tally" aria-live="polite">
+    <div class="tally">
       <p>You can make</p>
       <div class="count" id="count"></div>
       <strong id="unit"></strong>
     </div>
     <ul class="drinks" id="drinks"></ul>
-    <p class="next" id="next"></p>
+    <p class="next" id="next" aria-live="polite"></p>
   </section>
   <p class="assumes">Counts sugar, soda water, lemons, limes and oranges as already in your kitchen. The app has over 170 recipes and a much longer shelf.</p>
 
@@ -61,7 +68,7 @@
 </main>
 <footer><span>Norse Mixology</span><a href="/privacy/">Privacy policy</a><a href="https://github.com/martinloesethjensen/norse-mixology/issues">Contact</a></footer>
 </div>
-<script src="/shelf.js"></script>
-<script src="/site.js"></script>
+<script src="shelf.js"></script>
+<script type="module" src="site.js"></script>
 </body>
 </html>

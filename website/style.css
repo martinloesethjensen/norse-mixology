@@ -1,15 +1,17 @@
-@font-face { font-family: Fraunces; src: url(/fonts/Fraunces-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: Fraunces; src: url(/fonts/Fraunces-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: Fraunces; src: url(fonts/Fraunces-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: Fraunces; src: url(fonts/Fraunces-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
 
 /* Ember Hall, from the app's palette. */
 :root {
-  color-scheme: dark light;
+  color-scheme: dark;
   --background: #14110f; --surface: #1f1a17; --border: #3a322c;
   --text: #f2e8d8; --text-2: #a89a8a; --accent: #d4af6a;
   --hero: #7a2630; --on-hero: #f2e8d8; --on-hero-2: #f2d9cf; --hero-line: #e6c98f;
 }
+/* The front page is a bar by firelight, so it's dark for everyone. */
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not(:has(.home)) {
+    color-scheme: light;
     --background: #f7f1e6; --surface: #fffdf8; --border: #d9cbb5;
     --text: #1c1714; --text-2: #6b5e53; --accent: #7a2630;
   }
@@ -32,28 +34,39 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .top svg { width: 36px; height: 36px; }
 .top span { margin-left: auto; color: var(--text-2); font-size: 15px; }
 
-.intro { padding: 40px 0 44px; max-width: 640px; }
-.intro h1 { font-size: clamp(40px, 7vw, 68px); letter-spacing: -0.015em; }
-.intro p { margin-top: 18px; font-size: 19px; color: var(--text-2); }
+/* The 3D shelf (scene.js) is drawn on a canvas behind everything down to the bottle labels. */
+.scene { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 26px; }
+.scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0; transition: opacity .5s; }
+.scene.is-3d canvas { opacity: 1; }
 
-/* The shelf: each bottle carries its own piece of the board, so it works however the row wraps. */
-.shelf { display: grid; grid-template-columns: repeat(12, 1fr); row-gap: 22px; }
+.intro { display: grid; grid-template-columns: 1fr 340px; align-items: center; gap: 40px; padding: 28px 0 44px; }
+.intro h1 { font-size: clamp(42px, 7.4vw, 84px); line-height: 1.02; letter-spacing: -0.02em; }
+.intro h1 span { display: block; animation: rise .9s cubic-bezier(.2, .8, .2, 1) backwards; }
+.intro h1 span + span { animation-delay: .12s; }
+.intro p { max-width: 520px; margin-top: 22px; font-size: 19px; color: #c2b4a3; animation: rise .9s .26s cubic-bezier(.2, .8, .2, 1) backwards; }
+.mark { height: 320px; }
+@keyframes rise { from { opacity: 0; transform: translateY(34px); } }
+
+.shelf { display: grid; grid-template-columns: repeat(12, 1fr); row-gap: 26px; --tall: 190px; }
 .bottle {
   appearance: none; background: none; border: 0; padding: 0; margin: 0; min-width: 0;
   font: inherit; font-size: 13px; line-height: 1.25; color: var(--text-2); cursor: pointer;
-  display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent;
+  display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent; transition: color .3s;
 }
-.bottle .stand { display: flex; justify-content: center; border-bottom: 5px solid var(--border); }
-.bottle svg { display: block; height: 96px; width: auto; overflow: visible; margin-bottom: -4px; transition: transform .18s ease-out; }
-.bottle path { stroke: var(--text-2); stroke-width: 1.2; stroke-linejoin: round; fill: transparent; opacity: .55; transition: fill .18s, opacity .18s; }
-.bottle .label { padding: 8px 3px 0; min-height: 41px; }
-.bottle:hover path { opacity: 1; }
+.bottle .stand { display: flex; align-items: flex-end; justify-content: center; height: var(--tall); }
+.bottle .label { padding: 17px 3px 0; min-height: 50px; }
+.bottle:hover { color: var(--text); }
 .bottle[aria-pressed="true"] { color: var(--text); font-weight: 600; }
-.bottle[aria-pressed="true"] path { stroke: var(--accent); fill: var(--tint); opacity: 1; }
-.bottle:active svg { transform: translateY(-5px); }
+
+/* Flat bottles, when WebGL isn't available. */
+.bottle svg { display: none; height: 70%; width: auto; }
+.is-flat .bottle svg { display: block; }
+.is-flat .stand { border-bottom: 5px solid var(--border); }
+.bottle path { stroke: var(--text-2); stroke-width: 1.2; stroke-linejoin: round; fill: transparent; transition: fill .3s; }
+.bottle[aria-pressed="true"] path { stroke: var(--accent); fill: var(--tint); }
 
 .tonight {
-  position: relative; overflow: hidden; margin-top: 28px; padding: 30px 32px 28px;
+  position: relative; overflow: hidden; margin-top: 6px; padding: 30px 32px 28px;
   background: var(--hero); color: var(--on-hero); border-radius: 22px;
   display: grid; grid-template-columns: 250px 1fr; gap: 12px 40px;
 }
@@ -66,6 +79,12 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .drinks li { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 500 18px/1.2 Fraunces, Georgia, serif; }
 .drinks svg { flex: none; width: 36px; height: 36px; }
 .drinks .outline { fill: none; stroke: var(--hero-line); stroke-width: 1.4; stroke-linejoin: round; }
+.drinks li.new { animation: serve .5s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+.drinks li.new .liquid { transform-box: fill-box; transform-origin: bottom; animation: pour .7s cubic-bezier(.3, .7, .3, 1) backwards; }
+.drinks li.new, .drinks li.new .liquid { animation-delay: calc(var(--i) * 60ms); }
+.drinks li.new .liquid { animation-delay: calc(var(--i) * 60ms + 180ms); }
+@keyframes serve { from { opacity: 0; transform: translateY(18px) scale(.9); } }
+@keyframes pour { from { transform: scaleY(0); } }
 .drinks .none { grid-column: 1 / -1; font: inherit; color: var(--on-hero-2); }
 .next { position: relative; grid-column: 1 / -1; min-height: 1.55em; color: var(--on-hero-2); border-top: 1px solid #ffffff26; padding-top: 16px; }
 .next b { color: var(--on-hero); font-weight: 600; }
@@ -88,18 +107,21 @@ footer span { margin-right: auto; }
 .policy .short { margin-top: 24px; font-size: 20px; line-height: 1.5; }
 
 @media (max-width: 860px) {
+  .intro { grid-template-columns: 1fr 200px; gap: 16px; }
+  .mark { height: 210px; }
   .shelf { grid-template-columns: repeat(6, 1fr); }
   .does { grid-template-columns: 1fr; gap: 30px; padding: 60px 0; max-width: 560px; }
   .tonight { grid-template-columns: 1fr; padding: 24px 22px; }
   .tonight .rune { display: block; }
 }
-@media (max-width: 520px) {
-  .intro { padding: 20px 0 32px; }
-  .shelf { grid-template-columns: repeat(4, 1fr); row-gap: 14px; }
-  .bottle svg { height: 78px; }
+@media (max-width: 600px) {
+  .intro { display: block; padding: 14px 0 26px; }
+  .mark { display: none; }
+  .intro p { font-size: 18px; margin-top: 16px; }
+  .shelf { grid-template-columns: repeat(4, 1fr); row-gap: 12px; --tall: 142px; }
   .drinks { grid-template-columns: 1fr 1fr; gap: 4px 12px; min-height: 0; }
   .drinks li { font-size: 16px; gap: 6px; }
   .drinks svg { width: 30px; height: 30px; }
   .count { font-size: 84px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
