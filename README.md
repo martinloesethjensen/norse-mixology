@@ -36,6 +36,12 @@ Requires Android Studio (or the `android` CLI) with SDK platform 26+.
 make android        # cd android && ./gradlew :app:assembleDebug
 ```
 
+## Website
+
+[`website/`](website/) is the landing page and privacy policy at [norsemixology.app](https://norsemixology.app): plain HTML, CSS and JavaScript, no build step. The 3D shelf is `scene.js`, on a trimmed copy of three.js in `vendor/`. Merging a change to it publishes it. `make website` serves it locally, and `make website-shelf` rebuilds the front page's drinks from the bundled catalog.
+
+**Keep `website/privacy/index.html` true.** Any change to what the app stores, sends or downloads needs the matching change there, before that version ships.
+
 ## Docs
 
 `NORSE_MIXOLOGY_BUILD.md` is the living architecture reference this repo is built against. Full design rationale, the ingredient taxonomy, and per-phase build checklists live in the project's Obsidian vault.

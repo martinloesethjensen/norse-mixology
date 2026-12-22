@@ -9,7 +9,7 @@ DERIVED_DATA ?=
 
 .DEFAULT_GOAL := help
 .PHONY: help catalog catalog-check project check-project strings icons test test-swift \
-        build android check
+        build android check website website-shelf
 
 help: ## List the commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[1m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -21,6 +21,14 @@ catalog: ## Pull the published catalog, verifying its signature, into the three 
 
 catalog-check: ## Check the three bundled copies agree and match their manifest (offline, no writes)
 	$(PYTHON) scripts/check-catalog.py
+
+# --- Website (website/, published to norsemixology.app) ----------------------
+
+website: ## Serve the website on localhost:8000
+	$(PYTHON) -m http.server 8000 --directory website
+
+website-shelf: ## Rebuild the front page's bottles and drinks from the bundled catalog (after `make catalog`)
+	$(PYTHON) scripts/build-website-shelf.py
 
 # --- iOS project -------------------------------------------------------------
 
