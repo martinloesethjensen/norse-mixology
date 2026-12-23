@@ -7,6 +7,7 @@ struct TakeNotesEditor: View {
     let recipe: Recipe
 
     @Environment(RecipeTakeViewModel.self) private var take
+    @Environment(BackupViewModel.self) private var backup
     @Environment(\.scenePhase) private var scenePhase
     @State private var text = ""
     /// The text as last loaded from or saved to the store. Guards against a stale
@@ -48,13 +49,9 @@ struct TakeNotesEditor: View {
                     .accessibilityLabel("\(text.count) of \(TakeLimits.maxNotesLength) characters")
             }
         }
-        .onAppear {
-            // Only reload when there are no unsaved local edits.
-            guard text == baseline else { return }
-            let stored = take.notes(for: recipe.id)
-            text = stored
-            baseline = stored
-        }
+        .onAppear { reload() }
+        // A backup can be restored while the editor is up; saving the older text would undo it.
+        .onChange(of: backup.state.restoreResult) { reload() }
         .onChange(of: text) { _, newValue in
             if newValue.count > TakeLimits.maxNotesLength {
                 text = String(newValue.prefix(TakeLimits.maxNotesLength))
@@ -72,6 +69,15 @@ struct TakeNotesEditor: View {
                 Button("Done") { isFocused = false }
             }
         }
+    }
+
+    /// Shows the stored notes, unless there are unsaved local edits. Loading sets
+    /// `baseline` too, so the `onChange` it fires writes nothing.
+    private func reload() {
+        guard text == baseline else { return }
+        let stored = take.notes(for: recipe.id)
+        text = stored
+        baseline = stored
     }
 
     private func scheduleSave() {

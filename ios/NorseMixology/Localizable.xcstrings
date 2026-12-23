@@ -533,7 +533,7 @@
     "Couldn't add that photo" : {
 
     },
-    "Couldn't create the backup. Try again." : {
+    "Couldn't create the backup. Close the app, open it again and try once more." : {
 
     },
     "Couldn't create the preview data container" : {
