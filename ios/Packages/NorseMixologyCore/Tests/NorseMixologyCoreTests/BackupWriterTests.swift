@@ -70,6 +70,48 @@ final class BackupWriterTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: unpacked.appendingPathComponent(first.thumbnailFile)), BackupFixtures.photoBytes[0].thumbnail)
     }
 
+    /// CoreData can hand back a 38-byte reference instead of a photo, with no error.
+    /// Packed into a backup, those bytes would make the whole file unrestorable.
+    func testAPhotoThatDoesNotDecodeFailsTheExport() throws {
+        let store = try BackupTestStore()
+        let context = ModelContext(store.container)
+        try BackupFixtures.populate(context)
+        let reference = Data([2]) + Data(repeating: 0x41, count: 36) + Data([0])
+        // Newest, so good photos are already staged when it is reached.
+        context.insert(RecipePhoto(recipeId: UUID(), thumbnail: BackupFixtures.photoBytes[0].thumbnail, full: reference,
+                                   dateAdded: BackupFixtures.date(7)))
+        try context.save()
+        let temporary = try store.scratch()
+
+        XCTAssertThrowsError(try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: temporary,
+                                                    availableSpace: { _ in 50_000_000_000 },
+                                                    defaults: store.defaults)) { error in
+            XCTAssertEqual(error as? BackupError, .exportFailed)
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: temporary.path), [])
+    }
+
+    /// The export only checks a photo. Re-rendering is the reader's job, so a
+    /// photo over the size caps still goes into the file as it is stored.
+    func testTheWriterDoesNotReRenderPhotos() throws {
+        let store = try BackupTestStore()
+        let context = ModelContext(store.container)
+        let full = TestImages.jpeg(width: 2_000, height: 1_200)
+        let thumbnail = TestImages.jpeg(width: 400, height: 240)
+        context.insert(RecipePhoto(recipeId: UUID(), thumbnail: thumbnail, full: full))
+        try context.save()
+
+        let archive = try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: try store.scratch(),
+                                             defaults: store.defaults)
+
+        let unpacked = try store.scratch()
+        try BackupArchive.unpack(archive, into: unpacked)
+        let manifest = try BackupJSON.decoder().decode(BackupManifest.self, from: Data(contentsOf: unpacked.appendingPathComponent("manifest.json")))
+        let photo = try XCTUnwrap(manifest.photos.first)
+        XCTAssertTrue(try Data(contentsOf: unpacked.appendingPathComponent(photo.fullFile)) == full)
+        XCTAssertTrue(try Data(contentsOf: unpacked.appendingPathComponent(photo.thumbnailFile)) == thumbnail)
+    }
+
     func testAnEmptyStoreGivesAValidBackupWithNothingInIt() throws {
         let store = try BackupTestStore()
 

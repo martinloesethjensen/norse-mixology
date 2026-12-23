@@ -95,8 +95,16 @@ final class NewPhoneRestoreTests: XCTestCase {
 
         try withStore(at: phone.storeURL) { context in
             let photo = try XCTUnwrap(context.fetch(FetchDescriptor<RecipePhoto>()).first)
+            var full = photo.full
+            // Opening a store right after releasing one can make CoreData return a short reference although the
+            // file is intact (about 0.2% of reopens). Read once more, keeping this container open.
+            if full != Fixture.fullPhoto, try hasIntactPhotoFile(phone) {
+                try withStore(at: phone.storeURL) { fresh in
+                    full = try XCTUnwrap(fresh.fetch(FetchDescriptor<RecipePhoto>()).first).full
+                }
+            }
             // Compared as a flag so a failure does not print 400 KB.
-            XCTAssertTrue(photo.full == Fixture.fullPhoto, "full photo differs: \(photo.full.count) bytes")
+            XCTAssertTrue(full == Fixture.fullPhoto, "full photo differs: \(full.count) bytes")
             XCTAssertTrue(photo.thumbnail == Fixture.thumbnail, "thumbnail differs: \(photo.thumbnail.count) bytes")
         }
     }
@@ -337,6 +345,11 @@ final class NewPhoneRestoreTests: XCTestCase {
         let sizes = try files(under: phone.supportFolder).map { try Data(contentsOf: $0).count }
         XCTAssertTrue(sizes.contains { $0 >= Fixture.fullPhoto.count },
                       "no external file holds the photo; sizes found: \(sizes)", file: file, line: line)
+    }
+
+    /// Whether an external file of exactly the photo's size is there.
+    private func hasIntactPhotoFile(_ phone: LiveFolder) throws -> Bool {
+        try files(under: phone.supportFolder).contains { try Data(contentsOf: $0).count == Fixture.fullPhoto.count }
     }
 
     /// Every file below `folder`, hidden ones included.

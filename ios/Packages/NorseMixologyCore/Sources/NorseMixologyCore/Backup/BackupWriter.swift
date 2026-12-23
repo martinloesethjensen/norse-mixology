@@ -77,8 +77,15 @@ public enum BackupWriter {
                 let photoContext = ModelContext(container)
                 guard let photo = RecipeTakeService.photo(id: header.id, context: photoContext) else { return }
                 let paths = PhotoRecord.paths(for: header.id)
-                try photo.full.write(to: folder.appendingPathComponent(paths.full))
-                try photo.thumbnail.write(to: folder.appendingPathComponent(paths.thumbnail))
+                let full = photo.full
+                let thumbnail = photo.thumbnail
+                // CoreData can return a short internal reference instead of the photo, with no error.
+                // The reader would reject the whole file, so fail now. Only the check is used.
+                guard (try? PhotoProcessor.processRestored(full: full, thumbnail: thumbnail)) != nil else {
+                    throw BackupError.exportFailed
+                }
+                try full.write(to: folder.appendingPathComponent(paths.full))
+                try thumbnail.write(to: folder.appendingPathComponent(paths.thumbnail))
                 photos.append(PhotoRecord(id: header.id, recipeId: header.recipeId, dateAdded: header.dateAdded,
                                           fullFile: paths.full, thumbnailFile: paths.thumbnail))
             }
