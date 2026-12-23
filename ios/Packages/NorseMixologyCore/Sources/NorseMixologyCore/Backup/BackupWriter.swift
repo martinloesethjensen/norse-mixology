@@ -14,14 +14,15 @@ public enum BackupWriter {
 
     public static func write(container: ModelContainer, appVersion: String, now: Date = Date(),
                              temporaryDirectory: URL = FileManager.default.temporaryDirectory,
-                             availableSpace: (URL) -> Int64? = BackupSpace.available(at:)) throws -> URL {
+                             availableSpace: (URL) -> Int64? = BackupSpace.available(at:),
+                             defaults: UserDefaults = .standard) throws -> URL {
         let fileManager = FileManager.default
         let workspace = temporaryDirectory.appendingPathComponent(temporaryPrefix + UUID().uuidString, isDirectory: true)
         let staging = workspace.appendingPathComponent("staging", isDirectory: true)
         do {
             try fileManager.createDirectory(at: staging.appendingPathComponent("photos", isDirectory: true),
                                             withIntermediateDirectories: true)
-            try stage(container: container, appVersion: appVersion, now: now, into: staging)
+            try stage(container: container, appVersion: appVersion, now: now, defaults: defaults, into: staging)
             let archive = workspace.appendingPathComponent(fileName(for: now))
             try BackupArchive.pack(directory: staging, into: archive)
             try? fileManager.removeItem(at: staging)
@@ -58,7 +59,8 @@ public enum BackupWriter {
     }
 
     @discardableResult
-    static func stage(container: ModelContainer, appVersion: String, now: Date, into folder: URL) throws -> BackupManifest {
+    static func stage(container: ModelContainer, appVersion: String, now: Date, defaults: UserDefaults,
+                      into folder: URL) throws -> BackupManifest {
         let context = ModelContext(container)
         let cabinet = try context.fetch(FetchDescriptor<CabinetItem>()).map(CabinetRecord.init)
         let favourites = try context.fetch(FetchDescriptor<FavouriteRecipe>()).map(FavouriteRecord.init)
@@ -82,8 +84,13 @@ public enum BackupWriter {
             }
         }
 
+        let profile = TasteProfileStore.load(defaults: defaults)
+        let pantry = PantryStore.load(defaults: defaults).map(\.rawValue).sorted()
+
         let manifest = BackupManifest(appVersion: appVersion, createdAt: now, cabinet: cabinet, favourites: favourites,
-                                      shopping: shopping, takes: takes, photos: photos)
+                                      shopping: shopping, takes: takes, photos: photos,
+                                      tasteProfile: profile.hasRealAnswers ? profile : nil,
+                                      pantry: pantry.isEmpty ? nil : pantry)
         try BackupJSON.encoder().encode(manifest).write(to: folder.appendingPathComponent(BackupManifest.fileName))
         return manifest
     }

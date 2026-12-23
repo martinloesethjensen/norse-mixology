@@ -8,6 +8,9 @@ public struct BackupSummary: Equatable, Sendable {
     public var shoppingItems: Int
     public var takes: Int
     public var photos: Int
+    public var hasTasteProfile: Bool = false
+    /// Staples this version of the app knows; others in the file are not counted.
+    public var pantryStaples: Int = 0
 }
 
 /// A backup unpacked into a temporary folder and fully validated. `close()` removes the folder.
@@ -18,7 +21,9 @@ public struct OpenedBackup: Sendable {
 
     public var summary: BackupSummary {
         BackupSummary(createdAt: manifest.createdAt, cabinetItems: manifest.cabinet.count, favourites: manifest.favourites.count,
-                      shoppingItems: manifest.shopping.count, takes: manifest.takes.count, photos: manifest.photos.count)
+                      shoppingItems: manifest.shopping.count, takes: manifest.takes.count, photos: manifest.photos.count,
+                      hasTasteProfile: manifest.tasteProfile != nil,
+                      pantryStaples: Set((manifest.pantry ?? []).compactMap(PantryStaple.init(rawValue:))).count)
     }
 
     func url(for relativePath: String) -> URL {
@@ -91,6 +96,11 @@ public enum BackupReader {
             let f = item.flavor
             let axes = [f.sweetness, f.bitterness, f.smokiness, f.citrus, f.floral, f.spice, f.herbal, f.fruity, f.oaky]
             guard axes.allSatisfy({ (0...1).contains($0) }), (0...100).contains(f.abv) else { throw BackupError.damaged }
+        }
+        if let p = manifest.tasteProfile {
+            // A range holds neither NaN nor infinity.
+            let axes = [p.sweetness, p.bitterness, p.citrus, p.smokiness, p.herbal]
+            guard axes.allSatisfy({ (0...1).contains($0) }) else { throw BackupError.damaged }
         }
         for index in manifest.takes.indices {
             guard TakeLimits.isValidRating(manifest.takes[index].rating) else { throw BackupError.damaged }

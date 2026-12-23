@@ -17,10 +17,15 @@ public struct BackupManifest: Codable, Equatable, Sendable {
     public var shopping: [ShoppingRecord]
     public var takes: [TakeRecord]
     public var photos: [PhotoRecord]
+    /// Absent when the quiz has no real answers, and in backups made before it was carried.
+    public var tasteProfile: UserTasteProfile?
+    /// `PantryStaple` raw values. Absent when the pantry is empty, and in older backups.
+    public var pantry: [String]?
 
     public init(formatVersion: Int = BackupManifest.currentFormatVersion, appVersion: String, createdAt: Date,
                 cabinet: [CabinetRecord] = [], favourites: [FavouriteRecord] = [], shopping: [ShoppingRecord] = [],
-                takes: [TakeRecord] = [], photos: [PhotoRecord] = []) {
+                takes: [TakeRecord] = [], photos: [PhotoRecord] = [], tasteProfile: UserTasteProfile? = nil,
+                pantry: [String]? = nil) {
         self.formatVersion = formatVersion
         self.appVersion = appVersion
         self.createdAt = createdAt
@@ -29,6 +34,8 @@ public struct BackupManifest: Codable, Equatable, Sendable {
         self.shopping = shopping
         self.takes = takes
         self.photos = photos
+        self.tasteProfile = tasteProfile
+        self.pantry = pantry
     }
 }
 
