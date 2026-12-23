@@ -1,0 +1,342 @@
+import SwiftData
+import XCTest
+@testable import NorseMixologyCore
+
+/// The user gets a new iPhone, restores it from the old one and expects
+/// everything to be there. Each test builds the old phone's app folder, takes
+/// the restore image of it, deletes the old phone and opens what arrived.
+///
+/// What SwiftData puts on disk, as seen on macOS 27.3 right after a save (iOS
+/// was not checked):
+/// - A large `.externalStorage` value is one file holding exactly its bytes, at
+///   `.<store name without extension>_SUPPORT/_EXTERNAL_DATA/<UUID>` beside the
+///   store: `.store_SUPPORT` here, `.default_SUPPORT` for the app's `default.store`.
+///   If that file is missing, reading the value does not fail: it returns a few
+///   dozen bytes of reference instead of the photo.
+/// - No part of the store is flagged excluded from backup: not the store file,
+///   `-wal`, `-shm`, the support folders or the external files. Only `Catalog`
+///   and what is in it report the flag.
+/// - The `-wal` file is sometimes empty once the container is released and
+///   sometimes still holds the records, so a backup without it can lose them.
+final class NewPhoneRestoreTests: XCTestCase {
+    private let fileManager = FileManager.default
+    private var scratch: URL!
+    private var suiteNames: [String] = []
+
+    override func setUpWithError() throws {
+        scratch = fileManager.temporaryDirectory
+            .appendingPathComponent("NewPhoneRestoreTests-\(UUID().uuidString)", isDirectory: true)
+        try fileManager.createDirectory(at: scratch, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        for name in suiteNames { UserDefaults.standard.removePersistentDomain(forName: name) }
+        suiteNames = []
+        try? fileManager.removeItem(at: scratch)
+    }
+
+    // MARK: - Tests
+
+    /// Without this, the photo could sit inside the store file and the tests
+    /// below would say nothing about the files SwiftData keeps beside it.
+    func testFixtureReallyUsesExternalStorage() throws {
+        let live = try makeLiveFolder()
+
+        let externalSizes = try files(under: live.supportFolder).map { try Data(contentsOf: $0).count }
+
+        XCTAssertTrue(externalSizes.contains { $0 >= Fixture.fullPhoto.count },
+                      "no external file holds the photo; sizes found: \(externalSizes)")
+    }
+
+    func testEveryRecordComesBackWithTheSameValues() throws {
+        let phone = try restoreOnNewPhone(try makeLiveFolder())
+
+        try withStore(at: phone.storeURL) { context in
+            let cabinet = try context.fetch(FetchDescriptor<CabinetItem>(sortBy: [SortDescriptor(\.displayName)]))
+            XCTAssertEqual(cabinet.count, 2)
+            guard cabinet.count == 2 else { return }
+            assertEqual(cabinet[0], Fixture.gin())
+            assertEqual(cabinet[1], Fixture.vermouth())
+
+            let favourites = try context.fetch(FetchDescriptor<FavouriteRecipe>())
+            XCTAssertEqual(favourites.count, 1)
+            let favourite = try XCTUnwrap(favourites.first)
+            XCTAssertEqual(favourite.id, Fixture.favouriteId)
+            XCTAssertEqual(favourite.recipeId, Fixture.negroni)
+            XCTAssertEqual(favourite.recipeName, "Negroni")
+            XCTAssertEqual(favourite.dateFavourited, Fixture.date(10))
+
+            let shopping = try context.fetch(FetchDescriptor<ShoppingItem>())
+            XCTAssertEqual(shopping.count, 1)
+            let item = try XCTUnwrap(shopping.first)
+            XCTAssertEqual(item.id, Fixture.shoppingId)
+            XCTAssertEqual(item.ingredientStyleId, Fixture.sweetVermouth)
+            XCTAssertEqual(item.styleName, "Sweet/Rosso Vermouth")
+            XCTAssertEqual(item.dateAdded, Fixture.date(20))
+
+            let takes = try context.fetch(FetchDescriptor<RecipeTake>())
+            XCTAssertEqual(takes.count, 1)
+            let take = try XCTUnwrap(takes.first)
+            XCTAssertEqual(take.id, Fixture.takeId)
+            XCTAssertEqual(take.recipeId, Fixture.daiquiri)
+            XCTAssertEqual(take.recipeName, "Daiquiri")
+            XCTAssertEqual(take.rating, 3.5)
+            XCTAssertEqual(take.notes, Fixture.notes)
+            XCTAssertEqual(take.updatedAt, Fixture.date(30))
+
+            let photos = try context.fetch(FetchDescriptor<RecipePhoto>())
+            XCTAssertEqual(photos.count, 1)
+            let photo = try XCTUnwrap(photos.first)
+            XCTAssertEqual(photo.id, Fixture.photoId)
+            XCTAssertEqual(photo.recipeId, Fixture.margarita)
+            XCTAssertEqual(photo.dateAdded, Fixture.date(40))
+        }
+    }
+
+    func testPhotoBytesSurviveExactly() throws {
+        let phone = try restoreOnNewPhone(try makeLiveFolder())
+
+        try withStore(at: phone.storeURL) { context in
+            let photo = try XCTUnwrap(context.fetch(FetchDescriptor<RecipePhoto>()).first)
+            // Compared as a flag so a failure does not print 400 KB.
+            XCTAssertTrue(photo.full == Fixture.fullPhoto, "full photo differs: \(photo.full.count) bytes")
+            XCTAssertTrue(photo.thumbnail == Fixture.thumbnail, "thumbnail differs: \(photo.thumbnail.count) bytes")
+        }
+    }
+
+    func testTheCatalogFolderIsNotInTheRestoreImage() throws {
+        let live = try makeLiveFolder()
+        XCTAssertTrue(fileManager.fileExists(atPath: live.catalogPaths.live.path), "there is no catalog to leave behind")
+
+        let phone = try restoreOnNewPhone(live)
+
+        XCTAssertFalse(fileManager.fileExists(atPath: phone.catalogPaths.directory.path))
+        // Its neighbour did arrive, so the folder above it was copied.
+        XCTAssertTrue(fileManager.fileExists(atPath: phone.storeURL.path))
+    }
+
+    func testCatalogRebuildsOfflineFromTheShippedBundle() throws {
+        // The old phone runs a newer, downloaded catalog: had it travelled, the source would be `.remote`.
+        let phone = try restoreOnNewPhone(try makeLiveFolder())
+
+        let catalog = try bootstrapCatalog(phone)
+
+        XCTAssertEqual(catalog.meta.source, .bundled)
+        XCTAssertGreaterThanOrEqual(catalog.recipes.count, 150)
+    }
+
+    func testRestoredRecordsStillPointAtRealRecipesAndStyles() throws {
+        let phone = try restoreOnNewPhone(try makeLiveFolder())
+        let catalog = try bootstrapCatalog(phone)
+        let recipeIds = Set(catalog.recipes.map(\.id))
+        let styles = TaxonomyIndex(categories: catalog.categories).stylesById
+
+        try withStore(at: phone.storeURL) { context in
+            let pointedAtRecipes = try context.fetch(FetchDescriptor<FavouriteRecipe>()).map(\.recipeId)
+                + context.fetch(FetchDescriptor<RecipeTake>()).map(\.recipeId)
+                + context.fetch(FetchDescriptor<RecipePhoto>()).map(\.recipeId)
+            let pointedAtStyles = try context.fetch(FetchDescriptor<CabinetItem>()).map(\.ingredientStyleId)
+                + context.fetch(FetchDescriptor<ShoppingItem>()).map(\.ingredientStyleId)
+            XCTAssertEqual(pointedAtRecipes.count, 3)
+            XCTAssertEqual(pointedAtStyles.count, 3)
+
+            for id in pointedAtRecipes { XCTAssertTrue(recipeIds.contains(id), "no recipe \(id)") }
+            for id in pointedAtStyles { XCTAssertNotNil(styles[id], "no ingredient style \(id)") }
+        }
+    }
+
+    func testPreferencesSurviveTheCopy() throws {
+        let phone = try restoreOnNewPhone(try makeLiveFolder())
+
+        // The copied plist, loaded into a suite that has never held anything.
+        let plist = try Data(contentsOf: phone.preferencesPlist)
+        let domain = try XCTUnwrap(PropertyListSerialization.propertyList(from: plist, format: nil) as? [String: Any])
+        let (defaults, name) = try makeSuite()
+        XCTAssertEqual(TasteProfileStore.load(defaults: defaults), .neutral)
+        XCTAssertEqual(PantryStore.load(defaults: defaults), [])
+        defaults.setPersistentDomain(domain, forName: name)
+
+        XCTAssertEqual(TasteProfileStore.load(defaults: defaults), Fixture.tasteProfile)
+        XCTAssertEqual(PantryStore.load(defaults: defaults), Fixture.pantry)
+    }
+
+    // MARK: - The old phone and the new one
+
+    /// An app container as it looks on a phone: the SwiftData store, the catalog
+    /// folder beside it and the preferences plist.
+    private struct LiveFolder {
+        let root: URL
+        let preferencesSuiteName: String
+
+        var applicationSupport: URL { root.appendingPathComponent("Library/Application Support", isDirectory: true) }
+        var storeURL: URL { applicationSupport.appendingPathComponent("store.sqlite") }
+        /// Where SwiftData keeps `.externalStorage` values for `store.sqlite`.
+        var supportFolder: URL { applicationSupport.appendingPathComponent(".store_SUPPORT", isDirectory: true) }
+        var catalogPaths: CatalogPaths { CatalogPaths(directory: applicationSupport.appending(path: "Catalog", directoryHint: .isDirectory)) }
+        var preferencesPlist: URL { root.appendingPathComponent("Library/Preferences/app.plist") }
+    }
+
+    private func makeLiveFolder() throws -> LiveFolder {
+        let (defaults, suiteName) = try makeSuite()
+        let live = LiveFolder(root: scratch.appendingPathComponent("old-phone", isDirectory: true),
+                              preferencesSuiteName: suiteName)
+        try fileManager.createDirectory(at: live.applicationSupport, withIntermediateDirectories: true)
+
+        // Releasing the container does not always fold the `-wal` file into the
+        // store, so the restore image copies `-wal` and `-shm` along with it, as
+        // a backup would.
+        weak var releasedContainer: ModelContainer?
+        try withStore(at: live.storeURL) { context in
+            releasedContainer = context.container
+            context.insert(Fixture.gin())
+            context.insert(Fixture.vermouth())
+            context.insert(FavouriteRecipe(id: Fixture.favouriteId, recipeId: Fixture.negroni, recipeName: "Negroni",
+                                           dateFavourited: Fixture.date(10)))
+            context.insert(ShoppingItem(id: Fixture.shoppingId, ingredientStyleId: Fixture.sweetVermouth,
+                                        styleName: "Sweet/Rosso Vermouth", dateAdded: Fixture.date(20)))
+            context.insert(RecipeTake(id: Fixture.takeId, recipeId: Fixture.daiquiri, recipeName: "Daiquiri", rating: 3.5,
+                                      notes: Fixture.notes, updatedAt: Fixture.date(30)))
+            context.insert(RecipePhoto(id: Fixture.photoId, recipeId: Fixture.margarita, thumbnail: Fixture.thumbnail,
+                                       full: Fixture.fullPhoto, dateAdded: Fixture.date(40)))
+            try context.save()
+        }
+        // SwiftData can hold the container for a moment past its scope.
+        let deadline = Date().addingTimeInterval(5)
+        while releasedContainer != nil, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+        XCTAssertNil(releasedContainer, "the live store is still open")
+
+        // A catalog downloaded after the app was built, newer than the bundled one.
+        try live.catalogPaths.prepareDirectory()
+        try CatalogFixtures.installLive(at: live.catalogPaths, generatedAt: Date(timeIntervalSince1970: 4_000_000_000),
+                                        source: .remote)
+
+        TasteProfileStore.save(Fixture.tasteProfile, defaults: defaults)
+        PantryStore.save(Fixture.pantry, defaults: defaults)
+        let domain = try XCTUnwrap(defaults.persistentDomain(forName: suiteName))
+        try fileManager.createDirectory(at: live.preferencesPlist.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: domain, format: .binary, options: 0)
+            .write(to: live.preferencesPlist)
+
+        return live
+    }
+
+    /// Copies what a backup would into a new root, then loses the old phone, so
+    /// nothing can be read from it by accident.
+    private func restoreOnNewPhone(_ live: LiveFolder) throws -> LiveFolder {
+        let phone = LiveFolder(root: scratch.appendingPathComponent("new-phone", isDirectory: true),
+                               preferencesSuiteName: live.preferencesSuiteName)
+        try RestoreImage.make(from: live.root, to: phone.root)
+        try fileManager.removeItem(at: live.root)
+        UserDefaults.standard.removePersistentDomain(forName: live.preferencesSuiteName)
+        // Opening a missing store would quietly create an empty one.
+        XCTAssertTrue(fileManager.fileExists(atPath: phone.storeURL.path), "the store did not arrive")
+        return phone
+    }
+
+    /// Opens the store, runs `body` and releases the container again.
+    private func withStore(at url: URL, _ body: (ModelContext) throws -> Void) throws {
+        try autoreleasepool {
+            let configuration = ModelConfiguration(schema: AppSchema.schema, url: url)
+            let container = try ModelContainer(for: AppSchema.schema, configurations: [configuration])
+            try withExtendedLifetime(container) { try body(ModelContext(container)) }
+        }
+    }
+
+    private func bootstrapCatalog(_ phone: LiveFolder) throws -> LoadedCatalog {
+        let result = CatalogBootstrap.run(paths: phone.catalogPaths, bundled: try ShippedCatalog.bundled())
+        guard case .loaded(let catalog) = result else {
+            XCTFail("no catalog on the new phone: \(result)")
+            throw CatalogError.missingDatabase
+        }
+        return catalog
+    }
+
+    /// A suite named by a path keeps its file there. A plain name would leave an
+    /// empty plist in ~/Library/Preferences after every run.
+    private func makeSuite() throws -> (UserDefaults, String) {
+        let name = scratch.appendingPathComponent("suite-\(UUID().uuidString)").path
+        suiteNames.append(name)
+        return (try XCTUnwrap(UserDefaults(suiteName: name)), name)
+    }
+
+    /// Every file below `folder`, hidden ones included.
+    private func files(under folder: URL) throws -> [URL] {
+        let enumerator = try XCTUnwrap(fileManager.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey]))
+        return try enumerator.compactMap { $0 as? URL }
+            .filter { try $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true }
+    }
+
+    private func assertEqual(_ actual: CabinetItem, _ expected: CabinetItem, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(actual.id, expected.id, file: file, line: line)
+        XCTAssertEqual(actual.ingredientStyleId, expected.ingredientStyleId, file: file, line: line)
+        XCTAssertEqual(actual.ingredientFamilyId, expected.ingredientFamilyId, file: file, line: line)
+        XCTAssertEqual(actual.categoryId, expected.categoryId, file: file, line: line)
+        XCTAssertEqual(actual.displayName, expected.displayName, file: file, line: line)
+        XCTAssertEqual(actual.brand, expected.brand, file: file, line: line)
+        XCTAssertEqual(actual.style, expected.style, file: file, line: line)
+        XCTAssertEqual(actual.family, expected.family, file: file, line: line)
+        XCTAssertEqual(actual.category, expected.category, file: file, line: line)
+        XCTAssertEqual(actual.flavorProfile, expected.flavorProfile, file: file, line: line)
+        XCTAssertEqual(actual.dateAdded, expected.dateAdded, file: file, line: line)
+        XCTAssertEqual(actual.isRunningLow, expected.isRunningLow, file: file, line: line)
+    }
+}
+
+/// What the user had on the old phone. Recipe and style ids are from the shipped
+/// catalog; no value equals a model's default, so a lost one shows.
+private enum Fixture {
+    static let negroni = UUID(uuidString: "fe8bd144-ecb0-5555-bdc1-45c274d27455")!
+    static let daiquiri = UUID(uuidString: "ac438618-faa6-5d7f-b4c6-e95d805b859d")!
+    static let margarita = UUID(uuidString: "9e09ff13-e0a0-5c9f-9b78-6d4ffcc24720")!
+    static let londonDryGin = UUID(uuidString: "b70a6068-f6c9-5209-b599-dd300cafcb1e")!
+    static let sweetVermouth = UUID(uuidString: "ba07b5f0-9235-54b7-83e3-e9c49b7adce2")!
+
+    static let favouriteId = UUID()
+    static let shoppingId = UUID()
+    static let takeId = UUID()
+    static let photoId = UUID()
+    private static let ginId = UUID()
+    private static let vermouthId = UUID()
+
+    static let notes = "Crème de cassis à côté — señor’s favourite 🍸🇳🇴\nSecond line."
+    /// About 400 KB that neither repeats nor compresses, far past what SwiftData keeps inside the store.
+    static let fullPhoto = randomBytes(400_000)
+    static let thumbnail = randomBytes(2_000)
+
+    static let tasteProfile = UserTasteProfile(sweetness: 0.85, bitterness: 0.15, citrus: 0.5, smokiness: 0.85,
+                                               herbal: 0.15, hasCompletedOnboarding: true)
+    static let pantry: Set<PantryStaple> = [.sugar, .lemonsAndLimes]
+
+    /// Whole seconds in the past, never "now".
+    static func date(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970: 1_760_000_000 + seconds) }
+
+    static func gin() -> CabinetItem {
+        CabinetItem(
+            id: ginId, ingredientStyleId: londonDryGin,
+            ingredientFamilyId: UUID(uuidString: "571a5792-21c0-53b2-b64a-50726c22c176")!,
+            categoryId: UUID(uuidString: "1e7badd7-aaab-58b9-8976-79ec778da5cf")!,
+            displayName: "Gin from the airport", brand: "Tanqueray", style: "London Dry Gin", family: "Gin",
+            category: "Spirit",
+            flavorProfile: FlavorProfile(sweetness: 0.11, bitterness: 0.22, smokiness: 0.33, citrus: 0.44, floral: 0.55,
+                                         spice: 0.66, herbal: 0.77, fruity: 0.88, oaky: 0.99, abv: 42.25),
+            dateAdded: date(1), isRunningLow: false)
+    }
+
+    static func vermouth() -> CabinetItem {
+        CabinetItem(
+            id: vermouthId, ingredientStyleId: sweetVermouth,
+            ingredientFamilyId: UUID(uuidString: "d9cccfea-29d8-5028-8260-433915e77316")!,
+            categoryId: UUID(uuidString: "15db1e62-658f-5c37-8ddc-6f92918da512")!,
+            displayName: "Vermouth rosso", brand: nil, style: "Sweet/Rosso Vermouth", family: "Vermouth",
+            category: "Wine & Fortified",
+            flavorProfile: FlavorProfile(sweetness: 0.6, bitterness: 0.3, smokiness: 0.05, citrus: 0.15, floral: 0.25,
+                                         spice: 0.45, herbal: 0.65, fruity: 0.35, oaky: 0.12, abv: 16),
+            dateAdded: date(2), isRunningLow: true)
+    }
+
+    private static func randomBytes(_ count: Int) -> Data {
+        Data((0 ..< count).map { _ in UInt8.random(in: .min ... .max) })
+    }
+}
