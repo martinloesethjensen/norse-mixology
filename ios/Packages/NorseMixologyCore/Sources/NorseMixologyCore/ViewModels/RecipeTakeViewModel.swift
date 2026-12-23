@@ -117,6 +117,9 @@ public final class RecipeTakeViewModel {
                 result.failed += 1
             }
         }
+        // The first large photo creates the folder SwiftData keeps them in,
+        // which may be after the launch check ran.
+        StoreBackupCheck.ensureIncluded(in: modelContext.container)
         refresh()
         return result
     }

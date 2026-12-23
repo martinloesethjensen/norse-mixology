@@ -157,6 +157,57 @@ final class NewPhoneRestoreTests: XCTestCase {
         XCTAssertEqual(PantryStore.load(defaults: defaults), Fixture.pantry)
     }
 
+    // MARK: - The launch check
+
+    func testAFlaggedExternalStorageFolderIsPutBackIntoBackups() throws {
+        let live = try makeLiveFolder()
+        let externalFile = try XCTUnwrap(try files(under: live.supportFolder).first)
+        // The folder between them too: a flag on any level keeps the file out.
+        try BackupFlag.exclude(live.supportFolder)
+        try BackupFlag.exclude(externalFile.deletingLastPathComponent())
+        try BackupFlag.exclude(externalFile)
+
+        XCTAssertTrue(StoreBackupCheck.ensureIncluded(live.storeURL))
+        // Reads as flagged while any folder above it is.
+        XCTAssertTrue(try BackupFlag.clears(externalFile))
+
+        let image = scratch.appendingPathComponent("image", isDirectory: true)
+        try RestoreImage.make(from: live.root, to: image)
+        let path = "Library/Application Support/.store_SUPPORT/_EXTERNAL_DATA/\(externalFile.lastPathComponent)"
+        XCTAssertTrue(fileManager.fileExists(atPath: image.appendingPathComponent(path).path), "the photo is left behind")
+        XCTAssertFalse(StoreBackupCheck.ensureIncluded(live.storeURL), "nothing to fix the second time")
+    }
+
+    func testAFlaggedStoreAndSidecarsArePutBackIntoBackups() throws {
+        let live = try makeLiveFolder()
+        let names = ["store.sqlite", "store.sqlite-wal", "store.sqlite-shm"]
+        // Read the flag first, as a caller might have: `URL` remembers the answer.
+        let storeURL = live.storeURL
+        XCTAssertEqual(try storeURL.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, false)
+        for name in names {
+            let url = live.applicationSupport.appendingPathComponent(name)
+            if !fileManager.fileExists(atPath: url.path) { try Data().write(to: url) }
+            try BackupFlag.exclude(url)
+        }
+
+        XCTAssertTrue(StoreBackupCheck.ensureIncluded(storeURL))
+
+        for name in names {
+            XCTAssertTrue(try BackupFlag.clears(live.applicationSupport.appendingPathComponent(name)), name)
+        }
+    }
+
+    func testNothingInTheLiveStoreIsFlaggedAfterNormalUse() throws {
+        let live = try makeLiveFolder()
+
+        // The catalog folder is the one thing beside the store that is meant to be flagged.
+        let flagged = try fileManager.subpathsOfDirectory(atPath: live.applicationSupport.path)
+            .filter { $0 != "Catalog" && !$0.hasPrefix("Catalog/") }
+            .filter { try BackupFlag.isExcluded(live.applicationSupport.appendingPathComponent($0)) }
+
+        XCTAssertEqual(flagged, [])
+    }
+
     // MARK: - The old phone and the new one
 
     /// An app container as it looks on a phone: the SwiftData store, the catalog

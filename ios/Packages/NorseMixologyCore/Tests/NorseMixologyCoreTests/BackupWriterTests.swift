@@ -115,8 +115,7 @@ final class BackupWriterTests: XCTestCase {
         try file.setResourceValues(excluded)
 
         XCTAssertTrue(StoreBackupCheck.ensureIncluded(file))
-        file.removeAllCachedResourceValues()
-        XCTAssertEqual(try file.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, false)
+        XCTAssertTrue(try BackupFlag.clears(file))
         XCTAssertFalse(StoreBackupCheck.ensureIncluded(file), "nothing to fix the second time")
     }
 
