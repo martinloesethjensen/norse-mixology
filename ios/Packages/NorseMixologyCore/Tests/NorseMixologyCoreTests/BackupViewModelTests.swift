@@ -63,6 +63,26 @@ final class BackupViewModelTests: XCTestCase {
         XCTAssertEqual(vm.state, .finished(RestoreResult()), "the same file again changes nothing")
     }
 
+    /// The Settings reload and the recipe refresh hang on a restore like this being reported.
+    func testARestoreThatOnlyChangesPreferencesIsReportedAndRefreshes() async throws {
+        let store = try BackupTestStore()
+        let manifest = BackupManifest(appVersion: "1.0", createdAt: BackupFixtures.date(0),
+                                      tasteProfile: UserTasteProfile(sweetness: 0.85, hasCompletedOnboarding: true),
+                                      pantry: ["sugar"])
+        let archive = try BackupFixtures.archive(manifest: BackupFixtures.encoded(manifest), in: try store.scratch())
+        var refreshes = 0
+        let vm = try makeViewModel(store) { refreshes += 1 }
+
+        await vm.open(url: archive)
+        await vm.confirmRestore()
+
+        var expected = RestoreResult()
+        expected.tasteProfileRestored = true
+        expected.pantryAdded = 1
+        XCTAssertEqual(vm.state.restoreResult, expected)
+        XCTAssertEqual(refreshes, 1)
+    }
+
     func testABadFileFails() async throws {
         let store = try BackupTestStore()
         let junk = try store.scratch().appendingPathComponent("junk.nmbackup")

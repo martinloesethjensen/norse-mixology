@@ -18,6 +18,7 @@ struct ContentView: View {
     @AppStorage(AppearancePreference.storageKey) private var appearance: AppearancePreference = .auto
     @Environment(TaxonomyStore.self) private var taxonomyStore
     @Environment(CabinetViewModel.self) private var cabinet
+    @Environment(BackupViewModel.self) private var backup
 
     init(showOnboardingInitially: Bool) {
         _showOnboarding = State(initialValue: showOnboardingInitially)
@@ -53,6 +54,21 @@ struct ContentView: View {
         .onChange(of: taxonomyStore.recipesLoaded, initial: true) { refresh() }
         .onChange(of: cabinet.items.map(\.ingredientStyleId)) { refresh() }
         .onChange(of: showOnboarding) { refresh() }
+        .onChange(of: backup.state.restoreResult) { _, result in
+            if let result { apply(result) }
+        }
+    }
+
+    /// A restore can bring the answers the first run is asking for, and changes what matches.
+    private func apply(_ result: RestoreResult) {
+        if showOnboarding {
+            switch OnboardingAfterRestore.after(result, isShowingPantryStep: showPantryStep) {
+            case .close: withAnimation { showOnboarding = false }
+            case .showPantryStep: withAnimation { showPantryStep = true }
+            case .unchanged: break
+            }
+        }
+        if result.tasteProfileRestored || result.pantryAdded > 0 { refresh() }
     }
 
     private func refresh() {
