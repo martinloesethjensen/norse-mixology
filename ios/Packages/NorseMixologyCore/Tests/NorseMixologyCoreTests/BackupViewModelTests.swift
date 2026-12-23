@@ -38,6 +38,20 @@ final class BackupViewModelTests: XCTestCase {
         XCTAssertEqual(opened.manifest.takes.map(\.notes), ["typed just now"])
     }
 
+    /// Without the save, the export would read the store as it was before the edit.
+    func testABackupFailsWhenPendingEditsCannotBeSaved() async throws {
+        let store = try BackupTestStore()
+        store.container.mainContext.insert(RecipeTake(recipeId: UUID(), recipeName: "A", rating: 3, notes: "typed just now"))
+        let temporary = try store.scratch()
+        let vm = BackupViewModel(container: store.container, appVersion: "1.0", temporaryDirectory: temporary,
+                                 save: { _ in throw CocoaError(.fileWriteUnknown) }, defaults: store.defaults)
+
+        await vm.makeBackup()
+
+        XCTAssertEqual(vm.state, .failed(.exportFailed))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: temporary.path), [])
+    }
+
     func testOpeningAndRestoringReportsTheResultAndRefreshes() async throws {
         let source = try BackupTestStore()
         try BackupFixtures.populate(ModelContext(source.container))

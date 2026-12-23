@@ -37,7 +37,8 @@ public final class BackupViewModel {
     private let defaults: UserDefaults
     private var opened: OpenedBackup?
 
-    /// `save` is injectable so tests can make the restore's save fail. `defaults`
+    /// `save` is injectable so tests can make the main context's save before an
+    /// export, or the restore's save, fail. `defaults`
     /// holds the taste profile and pantry, which a backup carries too.
     public init(container: ModelContainer, appVersion: String,
                 temporaryDirectory: URL = FileManager.default.temporaryDirectory,
@@ -63,9 +64,10 @@ public final class BackupViewModel {
         guard !isBusy else { return }
         reset()
         state = .preparing
-        try? container.mainContext.save()
         let container = container, appVersion = appVersion, temporaryDirectory = temporaryDirectory, defaults = defaults
         do {
+            // The export reads saved data only: without this save it would silently miss pending edits.
+            try save(container.mainContext)
             let url = try await Task.detached(priority: .userInitiated) {
                 try BackupWriter.write(container: container, appVersion: appVersion, temporaryDirectory: temporaryDirectory,
                                        defaults: defaults)

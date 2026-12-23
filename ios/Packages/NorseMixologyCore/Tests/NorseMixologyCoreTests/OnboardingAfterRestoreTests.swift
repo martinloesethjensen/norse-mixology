@@ -20,6 +20,8 @@ final class OnboardingAfterRestoreTests: XCTestCase {
         let result = restored(tasteProfile: true, pantryAdded: 0)
 
         XCTAssertEqual(OnboardingAfterRestore.after(result, isShowingPantryStep: false), .showPantryStep)
+        // Already there, so this changes nothing: the pantry is still to be asked.
+        XCTAssertEqual(OnboardingAfterRestore.after(result, isShowingPantryStep: true), .showPantryStep)
     }
 
     /// The quiz still needs answers; the pantry step reads the restored staples when it appears.

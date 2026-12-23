@@ -68,8 +68,13 @@ public enum RecipeTakeService {
     }
 
     public static func photo(id: UUID, context: ModelContext) -> RecipePhoto? {
+        (try? fetchPhoto(id: id, context: context)) ?? nil
+    }
+
+    /// Like `photo(id:context:)`, but a failed fetch throws instead of looking like a deleted photo.
+    public static func fetchPhoto(id: UUID, context: ModelContext) throws -> RecipePhoto? {
         let descriptor = FetchDescriptor<RecipePhoto>(predicate: #Predicate { $0.id == id })
-        return (try? context.fetch(descriptor))?.first
+        return try context.fetch(descriptor).first
     }
 
     /// Oldest first. Loads thumbnails but not the full images (those are read on demand by `photo(id:)`).

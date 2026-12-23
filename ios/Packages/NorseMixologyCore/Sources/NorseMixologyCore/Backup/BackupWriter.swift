@@ -15,14 +15,16 @@ public enum BackupWriter {
     public static func write(container: ModelContainer, appVersion: String, now: Date = Date(),
                              temporaryDirectory: URL = FileManager.default.temporaryDirectory,
                              availableSpace: (URL) -> Int64? = BackupSpace.available(at:),
-                             defaults: UserDefaults = .standard) throws -> URL {
+                             defaults: UserDefaults = .standard,
+                             fetchPhoto: (UUID, ModelContext) throws -> RecipePhoto? = RecipeTakeService.fetchPhoto(id:context:)) throws -> URL {
         let fileManager = FileManager.default
         let workspace = temporaryDirectory.appendingPathComponent(temporaryPrefix + UUID().uuidString, isDirectory: true)
         let staging = workspace.appendingPathComponent("staging", isDirectory: true)
         do {
             try fileManager.createDirectory(at: staging.appendingPathComponent("photos", isDirectory: true),
                                             withIntermediateDirectories: true)
-            try stage(container: container, appVersion: appVersion, now: now, defaults: defaults, into: staging)
+            try stage(container: container, appVersion: appVersion, now: now, defaults: defaults, into: staging,
+                      fetchPhoto: fetchPhoto)
             let archive = workspace.appendingPathComponent(fileName(for: now))
             try BackupArchive.pack(directory: staging, into: archive)
             try? fileManager.removeItem(at: staging)
@@ -60,7 +62,8 @@ public enum BackupWriter {
 
     @discardableResult
     static func stage(container: ModelContainer, appVersion: String, now: Date, defaults: UserDefaults,
-                      into folder: URL) throws -> BackupManifest {
+                      into folder: URL,
+                      fetchPhoto: (UUID, ModelContext) throws -> RecipePhoto? = RecipeTakeService.fetchPhoto(id:context:)) throws -> BackupManifest {
         let context = ModelContext(container)
         let cabinet = try context.fetch(FetchDescriptor<CabinetItem>()).map(CabinetRecord.init)
         let favourites = try context.fetch(FetchDescriptor<FavouriteRecipe>()).map(FavouriteRecord.init)
@@ -75,17 +78,20 @@ public enum BackupWriter {
         for header in headers {
             try autoreleasepool {
                 let photoContext = ModelContext(container)
-                guard let photo = RecipeTakeService.photo(id: header.id, context: photoContext) else { return }
+                // A failed fetch throws: only a photo that is really gone is left out.
+                guard let photo = try fetchPhoto(header.id, photoContext) else { return }
                 let paths = PhotoRecord.paths(for: header.id)
                 let full = photo.full
                 let thumbnail = photo.thumbnail
                 // CoreData can return a short internal reference instead of the photo, with no error.
-                // The reader would reject the whole file, so fail now. Only the check is used.
-                guard (try? PhotoProcessor.processRestored(full: full, thumbnail: thumbnail)) != nil else {
+                // The reader would reject the whole file, so fail now. Stored bytes are written as they are,
+                // except an empty thumbnail: the reader refuses an empty file, so pack the rebuilt one.
+                guard let checked = try? PhotoProcessor.processRestored(full: full, thumbnail: thumbnail) else {
                     throw BackupError.exportFailed
                 }
                 try full.write(to: folder.appendingPathComponent(paths.full))
-                try thumbnail.write(to: folder.appendingPathComponent(paths.thumbnail))
+                try (thumbnail.isEmpty ? checked.thumbnail : thumbnail)
+                    .write(to: folder.appendingPathComponent(paths.thumbnail))
                 photos.append(PhotoRecord(id: header.id, recipeId: header.recipeId, dateAdded: header.dateAdded,
                                           fullFile: paths.full, thumbnailFile: paths.thumbnail))
             }

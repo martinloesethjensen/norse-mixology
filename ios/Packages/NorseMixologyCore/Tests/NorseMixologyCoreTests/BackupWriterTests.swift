@@ -91,6 +91,54 @@ final class BackupWriterTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: temporary.path), [])
     }
 
+    /// A fetch that fails is not a deleted photo: leaving it out would report a
+    /// backup as made while it silently misses data.
+    func testAPhotoThatCannotBeFetchedFailsTheExport() throws {
+        let store = try BackupTestStore()
+        try BackupFixtures.populate(ModelContext(store.container))
+        let temporary = try store.scratch()
+
+        XCTAssertThrowsError(try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: temporary,
+                                                    availableSpace: { _ in 50_000_000_000 }, defaults: store.defaults,
+                                                    fetchPhoto: { _, _ in throw CocoaError(.fileReadUnknown) })) { error in
+            XCTAssertEqual(error as? BackupError, .exportFailed)
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: temporary.path), [])
+    }
+
+    /// Deleted while the export ran: the fetch works and finds nothing.
+    func testAPhotoThatIsGoneIsLeftOut() throws {
+        let store = try BackupTestStore()
+        let (_, photoIds) = try BackupFixtures.populate(ModelContext(store.container))
+
+        let archive = try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: try store.scratch(),
+                                             defaults: store.defaults, fetchPhoto: { id, context in
+            id == photoIds[0] ? nil : try RecipeTakeService.fetchPhoto(id: id, context: context)
+        })
+
+        let opened = try BackupReader.open(archive, temporaryDirectory: try store.scratch())
+        defer { opened.close() }
+        XCTAssertEqual(opened.manifest.photos.map(\.id), [photoIds[1]])
+    }
+
+    /// The reader refuses an empty file, so the writer must not pack one.
+    func testAnEmptyStoredThumbnailIsRebuiltSoTheBackupCanBeRestored() throws {
+        let store = try BackupTestStore()
+        let context = ModelContext(store.container)
+        let full = BackupFixtures.photoBytes[0].full
+        context.insert(RecipePhoto(recipeId: UUID(), thumbnail: Data(), full: full))
+        try context.save()
+
+        let archive = try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: try store.scratch(),
+                                             defaults: store.defaults)
+
+        let opened = try BackupReader.open(archive, temporaryDirectory: try store.scratch())
+        defer { opened.close() }
+        let photo = try XCTUnwrap(opened.manifest.photos.first)
+        XCTAssertNotNil(TestImages.pixelSize(of: try Data(contentsOf: opened.url(for: photo.thumbnailFile))))
+        XCTAssertTrue(try Data(contentsOf: opened.url(for: photo.fullFile)) == full)
+    }
+
     /// The export only checks a photo. Re-rendering is the reader's job, so a
     /// photo over the size caps still goes into the file as it is stored.
     func testTheWriterDoesNotReRenderPhotos() throws {

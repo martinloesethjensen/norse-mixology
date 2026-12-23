@@ -38,11 +38,11 @@ final class NewPhoneRestoreTests: XCTestCase {
 
     // MARK: - Tests
 
-    /// Without this, the photo could sit inside the store file and the tests
+    /// Without this, the photos could sit inside the store file and the tests
     /// below would say nothing about the files SwiftData keeps beside it.
     /// Every test checks it on both phones; this one is named for it.
     func testFixtureReallyUsesExternalStorage() throws {
-        try assertPhotoIsStoredExternally(in: try makeLiveFolder())
+        try assertPhotosAreStoredExternally(in: try makeLiveFolder())
     }
 
     func testEveryRecordComesBackWithTheSameValues() throws {
@@ -55,57 +55,61 @@ final class NewPhoneRestoreTests: XCTestCase {
             assertEqual(cabinet[0], Fixture.gin())
             assertEqual(cabinet[1], Fixture.vermouth())
 
-            let favourites = try context.fetch(FetchDescriptor<FavouriteRecipe>())
-            XCTAssertEqual(favourites.count, 1)
-            let favourite = try XCTUnwrap(favourites.first)
-            XCTAssertEqual(favourite.id, Fixture.favouriteId)
-            XCTAssertEqual(favourite.recipeId, Fixture.negroni)
-            XCTAssertEqual(favourite.recipeName, "Negroni")
-            XCTAssertEqual(favourite.dateFavourited, Fixture.date(10))
+            let favourites = try context.fetch(FetchDescriptor<FavouriteRecipe>(sortBy: [SortDescriptor(\.dateFavourited)]))
+            XCTAssertEqual(favourites.count, 2)
+            guard favourites.count == 2 else { return }
+            XCTAssertEqual(favourites.map(\.id), [Fixture.favouriteId, Fixture.secondFavouriteId])
+            XCTAssertEqual(favourites.map(\.recipeId), [Fixture.negroni, Fixture.manhattan])
+            XCTAssertEqual(favourites.map(\.recipeName), ["Negroni", "Manhattan"])
+            XCTAssertEqual(favourites.map(\.dateFavourited), [Fixture.date(10), Fixture.date(11)])
 
-            let shopping = try context.fetch(FetchDescriptor<ShoppingItem>())
-            XCTAssertEqual(shopping.count, 1)
-            let item = try XCTUnwrap(shopping.first)
-            XCTAssertEqual(item.id, Fixture.shoppingId)
-            XCTAssertEqual(item.ingredientStyleId, Fixture.sweetVermouth)
-            XCTAssertEqual(item.styleName, "Sweet/Rosso Vermouth")
-            XCTAssertEqual(item.dateAdded, Fixture.date(20))
+            let shopping = try context.fetch(FetchDescriptor<ShoppingItem>(sortBy: [SortDescriptor(\.dateAdded)]))
+            XCTAssertEqual(shopping.count, 2)
+            guard shopping.count == 2 else { return }
+            XCTAssertEqual(shopping.map(\.id), [Fixture.shoppingId, Fixture.secondShoppingId])
+            XCTAssertEqual(shopping.map(\.ingredientStyleId), [Fixture.sweetVermouth, Fixture.dryVermouth])
+            XCTAssertEqual(shopping.map(\.styleName), ["Sweet/Rosso Vermouth", "Dry Vermouth"])
+            XCTAssertEqual(shopping.map(\.dateAdded), [Fixture.date(20), Fixture.date(21)])
 
-            let takes = try context.fetch(FetchDescriptor<RecipeTake>())
-            XCTAssertEqual(takes.count, 1)
-            let take = try XCTUnwrap(takes.first)
-            XCTAssertEqual(take.id, Fixture.takeId)
-            XCTAssertEqual(take.recipeId, Fixture.daiquiri)
-            XCTAssertEqual(take.recipeName, "Daiquiri")
-            XCTAssertEqual(take.rating, 3.5)
-            XCTAssertEqual(take.notes, Fixture.notes)
-            XCTAssertEqual(take.updatedAt, Fixture.date(30))
+            let takes = try context.fetch(FetchDescriptor<RecipeTake>(sortBy: [SortDescriptor(\.updatedAt)]))
+            XCTAssertEqual(takes.count, 2)
+            guard takes.count == 2 else { return }
+            XCTAssertEqual(takes.map(\.id), [Fixture.takeId, Fixture.secondTakeId])
+            XCTAssertEqual(takes.map(\.recipeId), [Fixture.daiquiri, Fixture.mojito])
+            XCTAssertEqual(takes.map(\.recipeName), ["Daiquiri", "Mojito"])
+            XCTAssertEqual(takes.map(\.rating), [3.5, 0.5])
+            XCTAssertEqual(takes.map(\.notes), [Fixture.notes, Fixture.secondNotes])
+            XCTAssertEqual(takes.map(\.updatedAt), [Fixture.date(30), Fixture.date(31)])
 
-            let photos = try context.fetch(FetchDescriptor<RecipePhoto>())
-            XCTAssertEqual(photos.count, 1)
-            let photo = try XCTUnwrap(photos.first)
-            XCTAssertEqual(photo.id, Fixture.photoId)
-            XCTAssertEqual(photo.recipeId, Fixture.margarita)
-            XCTAssertEqual(photo.dateAdded, Fixture.date(40))
+            let photos = try context.fetch(FetchDescriptor<RecipePhoto>(sortBy: [SortDescriptor(\.dateAdded)]))
+            XCTAssertEqual(photos.map(\.id), Fixture.photos.map(\.id))
+            XCTAssertEqual(photos.map(\.recipeId), Fixture.photos.map(\.recipeId))
+            XCTAssertEqual(photos.map(\.dateAdded), Fixture.photos.map(\.dateAdded))
         }
     }
 
+    /// Each photo is compared with its own record's bytes, so two swapped photos fail.
     func testPhotoBytesSurviveExactly() throws {
         let phone = try restoreOnNewPhone(try makeLiveFolder())
 
         try withStore(at: phone.storeURL) { context in
-            let photo = try XCTUnwrap(context.fetch(FetchDescriptor<RecipePhoto>()).first)
-            var full = photo.full
-            // Opening a store right after releasing one can make CoreData return a short reference although the
-            // file is intact (about 0.2% of reopens). Read once more, keeping this container open.
-            if full != Fixture.fullPhoto, try hasIntactPhotoFile(phone) {
-                try withStore(at: phone.storeURL) { fresh in
-                    full = try XCTUnwrap(fresh.fetch(FetchDescriptor<RecipePhoto>()).first).full
+            let photos = try context.fetch(FetchDescriptor<RecipePhoto>())
+            XCTAssertEqual(photos.count, Fixture.photos.count)
+            for expected in Fixture.photos {
+                let photo = try XCTUnwrap(photos.first { $0.id == expected.id })
+                var full = photo.full
+                // Opening a store right after releasing one can make CoreData return a short reference although the
+                // file is intact (about 0.2% of reopens). Read once more, keeping this container open.
+                if full != expected.full, try hasIntactPhotoFile(phone, of: expected) {
+                    try withStore(at: phone.storeURL) { fresh in
+                        let again = try fresh.fetch(FetchDescriptor<RecipePhoto>()).first { $0.id == expected.id }
+                        full = try XCTUnwrap(again).full
+                    }
                 }
+                // Compared as a flag so a failure does not print 400 KB.
+                XCTAssertTrue(full == expected.full, "full photo differs: \(full.count) bytes")
+                XCTAssertTrue(photo.thumbnail == expected.thumbnail, "thumbnail differs: \(photo.thumbnail.count) bytes")
             }
-            // Compared as a flag so a failure does not print 400 KB.
-            XCTAssertTrue(full == Fixture.fullPhoto, "full photo differs: \(full.count) bytes")
-            XCTAssertTrue(photo.thumbnail == Fixture.thumbnail, "thumbnail differs: \(photo.thumbnail.count) bytes")
         }
     }
 
@@ -142,8 +146,8 @@ final class NewPhoneRestoreTests: XCTestCase {
                 + context.fetch(FetchDescriptor<RecipePhoto>()).map(\.recipeId)
             let pointedAtStyles = try context.fetch(FetchDescriptor<CabinetItem>()).map(\.ingredientStyleId)
                 + context.fetch(FetchDescriptor<ShoppingItem>()).map(\.ingredientStyleId)
-            XCTAssertEqual(pointedAtRecipes.count, 3)
-            XCTAssertEqual(pointedAtStyles.count, 3)
+            XCTAssertEqual(pointedAtRecipes.count, 6)
+            XCTAssertEqual(pointedAtStyles.count, 4)
 
             for id in pointedAtRecipes { XCTAssertTrue(recipeIds.contains(id), "no recipe \(id)") }
             for id in pointedAtStyles { XCTAssertNotNil(styles[id], "no ingredient style \(id)") }
@@ -250,12 +254,20 @@ final class NewPhoneRestoreTests: XCTestCase {
             context.insert(Fixture.vermouth())
             context.insert(FavouriteRecipe(id: Fixture.favouriteId, recipeId: Fixture.negroni, recipeName: "Negroni",
                                            dateFavourited: Fixture.date(10)))
+            context.insert(FavouriteRecipe(id: Fixture.secondFavouriteId, recipeId: Fixture.manhattan, recipeName: "Manhattan",
+                                           dateFavourited: Fixture.date(11)))
             context.insert(ShoppingItem(id: Fixture.shoppingId, ingredientStyleId: Fixture.sweetVermouth,
                                         styleName: "Sweet/Rosso Vermouth", dateAdded: Fixture.date(20)))
+            context.insert(ShoppingItem(id: Fixture.secondShoppingId, ingredientStyleId: Fixture.dryVermouth,
+                                        styleName: "Dry Vermouth", dateAdded: Fixture.date(21)))
             context.insert(RecipeTake(id: Fixture.takeId, recipeId: Fixture.daiquiri, recipeName: "Daiquiri", rating: 3.5,
                                       notes: Fixture.notes, updatedAt: Fixture.date(30)))
-            context.insert(RecipePhoto(id: Fixture.photoId, recipeId: Fixture.margarita, thumbnail: Fixture.thumbnail,
-                                       full: Fixture.fullPhoto, dateAdded: Fixture.date(40)))
+            context.insert(RecipeTake(id: Fixture.secondTakeId, recipeId: Fixture.mojito, recipeName: "Mojito", rating: 0.5,
+                                      notes: Fixture.secondNotes, updatedAt: Fixture.date(31)))
+            for photo in Fixture.photos {
+                context.insert(RecipePhoto(id: photo.id, recipeId: photo.recipeId, thumbnail: photo.thumbnail,
+                                           full: photo.full, dateAdded: photo.dateAdded))
+            }
             try context.save()
             XCTAssertFalse(openFiles(under: live.root).isEmpty, "the scan does not see the open store")
         }
@@ -277,7 +289,7 @@ final class NewPhoneRestoreTests: XCTestCase {
 
         wait { openFiles(under: live.root).isEmpty }
         XCTAssertEqual(openFiles(under: live.root), [], "files of the old phone are still open")
-        try assertPhotoIsStoredExternally(in: live)
+        try assertPhotosAreStoredExternally(in: live)
         return live
     }
 
@@ -291,7 +303,7 @@ final class NewPhoneRestoreTests: XCTestCase {
         UserDefaults.standard.removePersistentDomain(forName: live.preferencesSuiteName)
         // Opening a missing store would quietly create an empty one.
         XCTAssertTrue(fileManager.fileExists(atPath: phone.storeURL.path), "the store did not arrive")
-        try assertPhotoIsStoredExternally(in: phone)
+        try assertPhotosAreStoredExternally(in: phone)
         return phone
     }
 
@@ -340,16 +352,19 @@ final class NewPhoneRestoreTests: XCTestCase {
         }
     }
 
-    private func assertPhotoIsStoredExternally(in phone: LiveFolder, file: StaticString = #filePath,
+    private func assertPhotosAreStoredExternally(in phone: LiveFolder, file: StaticString = #filePath,
                                                line: UInt = #line) throws {
-        let sizes = try files(under: phone.supportFolder).map { try Data(contentsOf: $0).count }
-        XCTAssertTrue(sizes.contains { $0 >= Fixture.fullPhoto.count },
-                      "no external file holds the photo; sizes found: \(sizes)", file: file, line: line)
+        for photo in Fixture.photos {
+            let sizes = try files(under: phone.supportFolder).map { try Data(contentsOf: $0).count }
+            XCTAssertTrue(try hasIntactPhotoFile(phone, of: photo),
+                          "no external file holds the \(photo.full.count) byte photo; sizes found: \(sizes)",
+                          file: file, line: line)
+        }
     }
 
-    /// Whether an external file of exactly the photo's size is there.
-    private func hasIntactPhotoFile(_ phone: LiveFolder) throws -> Bool {
-        try files(under: phone.supportFolder).contains { try Data(contentsOf: $0).count == Fixture.fullPhoto.count }
+    /// Whether an external file holds exactly the photo's bytes.
+    private func hasIntactPhotoFile(_ phone: LiveFolder, of photo: Fixture.Photo) throws -> Bool {
+        try files(under: phone.supportFolder).contains { try Data(contentsOf: $0) == photo.full }
     }
 
     /// Every file below `folder`, hidden ones included.
@@ -381,20 +396,38 @@ private enum Fixture {
     static let negroni = UUID(uuidString: "fe8bd144-ecb0-5555-bdc1-45c274d27455")!
     static let daiquiri = UUID(uuidString: "ac438618-faa6-5d7f-b4c6-e95d805b859d")!
     static let margarita = UUID(uuidString: "9e09ff13-e0a0-5c9f-9b78-6d4ffcc24720")!
+    static let manhattan = UUID(uuidString: "dc592efc-c6ab-5337-be18-e9a23e5c502d")!
+    static let mojito = UUID(uuidString: "d99a7228-c9f5-57c5-a6fe-3b3d9ab8f1e4")!
     static let londonDryGin = UUID(uuidString: "b70a6068-f6c9-5209-b599-dd300cafcb1e")!
     static let sweetVermouth = UUID(uuidString: "ba07b5f0-9235-54b7-83e3-e9c49b7adce2")!
 
+    static let dryVermouth = UUID(uuidString: "57c32c4b-98c0-50da-bfa0-48ac54bc0f92")!
+
     static let favouriteId = UUID()
+    static let secondFavouriteId = UUID()
     static let shoppingId = UUID()
+    static let secondShoppingId = UUID()
     static let takeId = UUID()
-    static let photoId = UUID()
+    static let secondTakeId = UUID()
     private static let ginId = UUID()
     private static let vermouthId = UUID()
 
     static let notes = "Crème de cassis à côté — señor’s favourite 🍸🇳🇴\nSecond line."
-    /// About 400 KB that neither repeats nor compresses, far past what SwiftData keeps inside the store.
-    static let fullPhoto = randomBytes(400_000)
-    static let thumbnail = randomBytes(2_000)
+    static let secondNotes = "Trop sucré — less sugar next time 🌿"
+
+    struct Photo {
+        let id = UUID()
+        let recipeId: UUID
+        let full: Data
+        let thumbnail: Data
+        let dateAdded: Date
+    }
+
+    /// Oldest first. Hundreds of KB that neither repeat nor compress, far past what SwiftData keeps inside the store.
+    static let photos = [
+        Photo(recipeId: margarita, full: randomBytes(400_000), thumbnail: randomBytes(2_000), dateAdded: date(40)),
+        Photo(recipeId: mojito, full: randomBytes(300_000), thumbnail: randomBytes(1_500), dateAdded: date(41)),
+    ]
 
     static let tasteProfile = UserTasteProfile(sweetness: 0.85, bitterness: 0.15, citrus: 0.5, smokiness: 0.85,
                                                herbal: 0.15, hasCompletedOnboarding: true)
