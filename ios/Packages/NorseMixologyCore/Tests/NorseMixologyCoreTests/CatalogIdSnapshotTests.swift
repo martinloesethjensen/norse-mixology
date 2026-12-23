@@ -3,8 +3,9 @@ import XCTest
 
 /// Guards the catalog ids that user data points at (spec §5): favourites, ratings,
 /// notes and photos hold recipe ids, cabinet and shopping rows hold style ids.
-/// `Resources/catalog-ids.json` lists the ids the app has shipped. Add new ids to it,
-/// sorted; never delete one. An id that is gone on purpose goes on `retired`.
+/// `Resources/catalog-ids.json` lists the ids the app has shipped.
+/// `scripts/update-catalog-ids.py` (run by `make catalog`) adds new ones and never
+/// removes or retires any. An id that is gone on purpose is put on `retired` by hand.
 final class CatalogIdSnapshotTests: XCTestCase {
     private struct Snapshot: Decodable {
         struct Retired: Decodable {
@@ -29,8 +30,26 @@ final class CatalogIdSnapshotTests: XCTestCase {
                 XCTFail("""
                     \(kind) id \(id.uuidString.lowercased()) is no longer in the shipped catalog, so a restored \
                     phone would lose what points at it. If it was renamed, keep its old id in norse-catalog; \
-                    if the removal is intended, add it to `retired` in Resources/catalog-ids.json with a reason. \
-                    Do not delete it from `\(kind)s`. New ids are added there by hand, keeping the list sorted.
+                    if the removal is intended, add it to `retired` in Resources/catalog-ids.json by hand, with a \
+                    reason. Do not delete it from `\(kind)s`: scripts/update-catalog-ids.py only adds ids, and \
+                    never removes or retires one.
+                    """)
+            }
+        }
+    }
+
+    func testEveryShippedIdIsInTheSnapshot() throws {
+        let snapshot = try snapshot()
+        let kinds = [
+            ("recipe", Set(snapshot.recipes), try shippedRecipeIds()),
+            ("style", Set(snapshot.styles), try shippedStyleIds()),
+        ]
+        for (kind, listed, shipped) in kinds {
+            for id in shipped.subtracting(listed) {
+                XCTFail("""
+                    \(kind) id \(id.uuidString.lowercased()) is shipped but not listed in Resources/catalog-ids.json, \
+                    so nothing would notice if it were dropped later. Run `python3 scripts/update-catalog-ids.py` \
+                    from the repo root (`make catalog` does it for you) and commit the file.
                     """)
             }
         }
