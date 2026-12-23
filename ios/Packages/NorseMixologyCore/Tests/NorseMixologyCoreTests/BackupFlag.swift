@@ -1,12 +1,18 @@
 import Foundation
+import XCTest
 
 /// The "excluded from backup" flag, as tests set and read it.
 enum BackupFlag {
-    static func exclude(_ url: URL) throws {
-        var item = url
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try item.setResourceValues(values)
+    /// Writes the attribute directly, as `setResourceValues` would but only once.
+    /// That call writes it, returns, and writes it again a few milliseconds later
+    /// (seen on macOS 27.3), so a flag cleared straight after it can come back.
+    static func exclude(_ url: URL, file: StaticString = #filePath, line: UInt = #line) throws {
+        let value = try PropertyListSerialization.data(fromPropertyList: "com.apple.backupd", format: .binary, options: 0)
+        let status = value.withUnsafeBytes {
+            setxattr(url.path, "com.apple.metadata:com_apple_backup_excludeItem", $0.baseAddress, $0.count, 0, 0)
+        }
+        guard status == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        XCTAssertTrue(try isExcluded(url), "the flag did not take", file: file, line: line)
     }
 
     /// Reads past `URL`'s cache. Anything under a flagged folder reads as flagged too.
@@ -14,18 +20,5 @@ enum BackupFlag {
         var item = url
         item.removeAllCachedResourceValues()
         return try item.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true
-    }
-
-    /// Whether the flag goes away. A cleared flag can still be there for a
-    /// millisecond or two after `setResourceValues` has returned (seen in tests
-    /// on macOS 27.3, mostly when a different `URL` had set it), so this waits,
-    /// for at most two seconds.
-    static func clears(_ url: URL) throws -> Bool {
-        let deadline = Date().addingTimeInterval(2)
-        while try isExcluded(url) {
-            guard Date() < deadline else { return false }
-            usleep(1_000)
-        }
-        return true
     }
 }

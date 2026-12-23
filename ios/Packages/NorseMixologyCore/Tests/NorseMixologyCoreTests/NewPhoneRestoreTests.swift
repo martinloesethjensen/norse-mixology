@@ -169,7 +169,7 @@ final class NewPhoneRestoreTests: XCTestCase {
 
         XCTAssertTrue(StoreBackupCheck.ensureIncluded(live.storeURL))
         // Reads as flagged while any folder above it is.
-        XCTAssertTrue(try BackupFlag.clears(externalFile))
+        XCTAssertFalse(try BackupFlag.isExcluded(externalFile))
 
         let image = scratch.appendingPathComponent("image", isDirectory: true)
         try RestoreImage.make(from: live.root, to: image)
@@ -193,7 +193,7 @@ final class NewPhoneRestoreTests: XCTestCase {
         XCTAssertTrue(StoreBackupCheck.ensureIncluded(storeURL))
 
         for name in names {
-            XCTAssertTrue(try BackupFlag.clears(live.applicationSupport.appendingPathComponent(name)), name)
+            XCTAssertFalse(try BackupFlag.isExcluded(live.applicationSupport.appendingPathComponent(name)), name)
         }
     }
 

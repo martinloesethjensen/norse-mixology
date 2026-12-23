@@ -108,14 +108,12 @@ final class BackupWriterTests: XCTestCase {
 
     func testTheStoreIsPutBackIntoDeviceBackups() throws {
         let store = try BackupTestStore()
-        var file = try store.scratch().appendingPathComponent("store.sqlite")
+        let file = try store.scratch().appendingPathComponent("store.sqlite")
         try Data("db".utf8).write(to: file)
-        var excluded = URLResourceValues()
-        excluded.isExcludedFromBackup = true
-        try file.setResourceValues(excluded)
+        try BackupFlag.exclude(file)
 
         XCTAssertTrue(StoreBackupCheck.ensureIncluded(file))
-        XCTAssertTrue(try BackupFlag.clears(file))
+        XCTAssertFalse(try BackupFlag.isExcluded(file))
         XCTAssertFalse(StoreBackupCheck.ensureIncluded(file), "nothing to fix the second time")
     }
 

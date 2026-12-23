@@ -146,7 +146,7 @@ final class RecipeTakeViewModelTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: external.path).count, 1,
                        "the photo is not in a file beside the store")
         for path in try FileManager.default.subpathsOfDirectory(atPath: folder.path) {
-            XCTAssertTrue(try BackupFlag.clears(folder.appendingPathComponent(path)), "\(path) is still left out of backups")
+            XCTAssertFalse(try BackupFlag.isExcluded(folder.appendingPathComponent(path)), "\(path) is still left out of backups")
         }
     }
 
