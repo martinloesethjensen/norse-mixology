@@ -3,8 +3,8 @@
 
     python3 scripts/update-catalog-ids.py
 
-Reads the bundled catalog in ios/NorseMixology/Resources/ and adds every recipe and
-ingredient-style id missing from the core test resource catalog-ids.json, keeping it
+Reads the bundled catalog in ios/NorseMixology/Resources/ and adds every recipe,
+ingredient-style, family and category id missing from the core test resource catalog-ids.json, keeping it
 sorted. It never removes or retires an id: user data points at them, so a dropped id
 must fail CatalogIdSnapshotTests until someone adds it to `retired` by hand, with a
 reason. scripts/sync-catalog.sh runs this. Standard library only.
@@ -28,12 +28,13 @@ def main() -> int:
         print(f"{SNAPSHOT.relative_to(ROOT)} is missing; restore it from git.", file=sys.stderr)
         return 1
 
+    categories = load(CATALOG / "taxonomy.json")
+    families = [family for category in categories for family in category["families"]]
     shipped = {
         "recipes": [r["id"] for r in load(CATALOG / "recipes.json")],
-        "styles": [s["id"]
-                   for category in load(CATALOG / "taxonomy.json")
-                   for family in category["families"]
-                   for s in family["styles"]],
+        "styles": [s["id"] for family in families for s in family["styles"]],
+        "families": [family["id"] for family in families],
+        "categories": [category["id"] for category in categories],
     }
     snapshot = load(SNAPSHOT)
     added = {}
@@ -46,7 +47,7 @@ def main() -> int:
     text = json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n"
     if text != SNAPSHOT.read_text(encoding="utf-8"):
         SNAPSHOT.write_text(text, encoding="utf-8")
-    print(f"Catalog id snapshot: added {added['recipes']} recipe and {added['styles']} style ids")
+    print("Catalog id snapshot, ids added: " + ", ".join(f"{name} {count}" for name, count in added.items()))
     return 0
 
 
