@@ -255,6 +255,7 @@ struct PantryChecklist: View {
 /// The pantry as a sheet, opened from the Cabinet's empty state. Saves on every change.
 struct PantrySheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(BackupViewModel.self) private var backup
     @State private var pantry = PantryStore.load()
 
     var body: some View {
@@ -278,6 +279,8 @@ struct PantrySheet: View {
                 }
             }
             .onChange(of: pantry) { _, updated in PantryStore.save(updated) }
+            // Or the next toggle saves the old staples over the restored ones.
+            .onChange(of: backup.state.restoreResult) { pantry = PantryStore.load() }
         }
     }
 }
