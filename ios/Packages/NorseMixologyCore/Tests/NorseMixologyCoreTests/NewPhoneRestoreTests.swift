@@ -16,8 +16,9 @@ import XCTest
 /// - No part of the store is flagged excluded from backup: not the store file,
 ///   `-wal`, `-shm`, the support folders or the external files. Only `Catalog`
 ///   and what is in it report the flag.
-/// - The `-wal` file is sometimes empty once the container is released and
-///   sometimes still holds the records, so a backup without it can lose them.
+/// - A released container can leave SQLite open for a moment longer. While the
+///   store is open the `-wal` file can be the only copy of the records, so a
+///   backup without it can lose them.
 final class NewPhoneRestoreTests: XCTestCase {
     private let fileManager = FileManager.default
     private var scratch: URL!
@@ -39,13 +40,9 @@ final class NewPhoneRestoreTests: XCTestCase {
 
     /// Without this, the photo could sit inside the store file and the tests
     /// below would say nothing about the files SwiftData keeps beside it.
+    /// Every test checks it on both phones; this one is named for it.
     func testFixtureReallyUsesExternalStorage() throws {
-        let live = try makeLiveFolder()
-
-        let externalSizes = try files(under: live.supportFolder).map { try Data(contentsOf: $0).count }
-
-        XCTAssertTrue(externalSizes.contains { $0 >= Fixture.fullPhoto.count },
-                      "no external file holds the photo; sizes found: \(externalSizes)")
+        try assertPhotoIsStoredExternally(in: try makeLiveFolder())
     }
 
     func testEveryRecordComesBackWithTheSameValues() throws {
@@ -182,9 +179,11 @@ final class NewPhoneRestoreTests: XCTestCase {
                               preferencesSuiteName: suiteName)
         try fileManager.createDirectory(at: live.applicationSupport, withIntermediateDirectories: true)
 
-        // Releasing the container does not always fold the `-wal` file into the
-        // store, so the restore image copies `-wal` and `-shm` along with it, as
-        // a backup would.
+        // The restore image copies the store's files one by one, so SQLite must
+        // have closed them first: a checkpoint in between would look like lost
+        // data. A released container does not guarantee that, hence two waits.
+        // `-wal` and `-shm` are still copied if present: a real backup can catch
+        // an open store.
         weak var releasedContainer: ModelContainer?
         try withStore(at: live.storeURL) { context in
             releasedContainer = context.container
@@ -199,13 +198,11 @@ final class NewPhoneRestoreTests: XCTestCase {
             context.insert(RecipePhoto(id: Fixture.photoId, recipeId: Fixture.margarita, thumbnail: Fixture.thumbnail,
                                        full: Fixture.fullPhoto, dateAdded: Fixture.date(40)))
             try context.save()
+            XCTAssertFalse(openFiles(under: live.root).isEmpty, "the scan does not see the open store")
         }
         // SwiftData can hold the container for a moment past its scope.
-        let deadline = Date().addingTimeInterval(5)
-        while releasedContainer != nil, Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
-        }
-        XCTAssertNil(releasedContainer, "the live store is still open")
+        wait { releasedContainer == nil }
+        XCTAssertNil(releasedContainer, "the live container is still alive")
 
         // A catalog downloaded after the app was built, newer than the bundled one.
         try live.catalogPaths.prepareDirectory()
@@ -219,6 +216,9 @@ final class NewPhoneRestoreTests: XCTestCase {
         try PropertyListSerialization.data(fromPropertyList: domain, format: .binary, options: 0)
             .write(to: live.preferencesPlist)
 
+        wait { openFiles(under: live.root).isEmpty }
+        XCTAssertEqual(openFiles(under: live.root), [], "files of the old phone are still open")
+        try assertPhotoIsStoredExternally(in: live)
         return live
     }
 
@@ -232,6 +232,7 @@ final class NewPhoneRestoreTests: XCTestCase {
         UserDefaults.standard.removePersistentDomain(forName: live.preferencesSuiteName)
         // Opening a missing store would quietly create an empty one.
         XCTAssertTrue(fileManager.fileExists(atPath: phone.storeURL.path), "the store did not arrive")
+        try assertPhotoIsStoredExternally(in: phone)
         return phone
     }
 
@@ -259,6 +260,32 @@ final class NewPhoneRestoreTests: XCTestCase {
         let name = scratch.appendingPathComponent("suite-\(UUID().uuidString)").path
         suiteNames.append(name)
         return (try XCTUnwrap(UserDefaults(suiteName: name)), name)
+    }
+
+    /// Spins the run loop until `condition` holds, for at most five seconds.
+    private func wait(until condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(5)
+        while !condition(), Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+        }
+    }
+
+    /// The files below `folder` that this process holds a descriptor for.
+    private func openFiles(under folder: URL) -> [String] {
+        (0 ..< getdtablesize()).compactMap { descriptor in
+            var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+            guard fcntl(descriptor, F_GETPATH, &buffer) != -1 else { return nil }
+            let path = buffer.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
+            // Contains, not starts with: the kernel says `/private/var/…` for `/var/…`.
+            return path.contains(folder.path + "/") ? path : nil
+        }
+    }
+
+    private func assertPhotoIsStoredExternally(in phone: LiveFolder, file: StaticString = #filePath,
+                                               line: UInt = #line) throws {
+        let sizes = try files(under: phone.supportFolder).map { try Data(contentsOf: $0).count }
+        XCTAssertTrue(sizes.contains { $0 >= Fixture.fullPhoto.count },
+                      "no external file holds the photo; sizes found: \(sizes)", file: file, line: line)
     }
 
     /// Every file below `folder`, hidden ones included.
