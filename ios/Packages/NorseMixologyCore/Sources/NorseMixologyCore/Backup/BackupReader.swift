@@ -101,6 +101,8 @@ public enum BackupReader {
             // A range holds neither NaN nor infinity.
             let axes = [p.sweetness, p.bitterness, p.citrus, p.smokiness, p.herbal]
             guard axes.allSatisfy({ (0...1).contains($0) }) else { throw BackupError.damaged }
+            // Without real answers it counts as none, so neither the summary nor a restore sees it.
+            if !p.hasRealAnswers { manifest.tasteProfile = nil }
         }
         for index in manifest.takes.indices {
             guard TakeLimits.isValidRating(manifest.takes[index].rating) else { throw BackupError.damaged }

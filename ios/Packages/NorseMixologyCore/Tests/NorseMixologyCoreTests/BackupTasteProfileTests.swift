@@ -66,13 +66,13 @@ final class BackupTasteProfileTests: XCTestCase {
     }
 
     func testExportCarriesThePantry() throws {
-        PantryStore.save([.sugar, .eggs], defaults: defaults)
+        PantryStore.save([.sugar, .eggs, .salt, .honey, .oranges], defaults: defaults)
 
         let opened = try exportAndOpen()
         defer { opened.close() }
 
-        XCTAssertEqual(opened.manifest.pantry, ["eggs", "sugar"])
-        XCTAssertEqual(opened.summary.pantryStaples, 2)
+        XCTAssertEqual(opened.manifest.pantry, ["eggs", "honey", "oranges", "salt", "sugar"])
+        XCTAssertEqual(opened.summary.pantryStaples, 5)
     }
 
     func testExportOmitsAnEmptyPantry() throws {
@@ -97,6 +97,30 @@ final class BackupTasteProfileTests: XCTestCase {
         XCTAssertNil(opened.manifest.pantry)
         XCTAssertFalse(opened.summary.hasTasteProfile)
         XCTAssertEqual(opened.summary.pantryStaples, 0)
+    }
+
+    /// The writer never puts such a profile in a file; a hand-made or edited one can.
+    /// It counts as none, so a restore never sees it.
+    func testANeutralOrUnfinishedProfileInAFileCountsAsNone() throws {
+        let neutral = #""sweetness": 0.5, "bitterness": 0.5, "citrus": 0.5, "smokiness": 0.5, "herbal": 0.5"#
+        let real = #""sweetness": 0.85, "bitterness": 0.15, "citrus": 0.5, "smokiness": 0.85, "herbal": 0.15"#
+        for (axes, completed) in [(neutral, true), (neutral, false), (real, false)] {
+            let profile = #""tasteProfile": {\#(axes), "hasCompletedOnboarding": \#(completed)}"#
+
+            let opened = try open(extra: profile)
+            defer { opened.close() }
+
+            XCTAssertNil(opened.manifest.tasteProfile, profile)
+            XCTAssertFalse(opened.summary.hasTasteProfile, profile)
+        }
+    }
+
+    /// Dropping a profile without answers must not let a bad one through.
+    func testAnOutOfRangeUnfinishedProfileIsStillRefused() {
+        assertDamaged(extra: """
+        "tasteProfile": {"sweetness": 1.5, "bitterness": 0.5, "citrus": 0.5, "smokiness": 0.5,
+                         "herbal": 0.5, "hasCompletedOnboarding": false}
+        """)
     }
 
     func testAnUnknownStapleIsNotCounted() throws {
