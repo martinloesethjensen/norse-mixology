@@ -395,9 +395,9 @@ struct RecipeDetailView: View {
 
     private var takeRow: some View {
         let rating = take.ratings[recipe.id]
-        let hasNote = take.hasNotes.contains(recipe.id)
+        let note = take.notes(for: recipe.id)
         let photos = take.photoCounts[recipe.id] ?? 0
-        let isStarted = rating != nil || hasNote || photos > 0
+        let isStarted = rating != nil || !note.isEmpty || photos > 0
 
         return Button {
             isShowingTake = true
@@ -407,7 +407,7 @@ struct RecipeDetailView: View {
                     Text("My take")
                         .dsText(.heading)
                         .foregroundStyle(DesignTokens.textPrimary)
-                    Text(takeSummary(hasNote: hasNote, photos: photos))
+                    Text(takeSummary(note: note, photos: photos))
                         .dsText(.caption)
                         .foregroundStyle(DesignTokens.textSecondary)
                         .lineLimit(2)
@@ -431,8 +431,8 @@ struct RecipeDetailView: View {
         .accessibilityHint("Rate it, add notes and photos")
     }
 
-    private func takeSummary(hasNote: Bool, photos: Int) -> LocalizedStringKey {
-        if hasNote { return "\(take.notes(for: recipe.id))" }
+    private func takeSummary(note: String, photos: Int) -> LocalizedStringKey {
+        if !note.isEmpty { return "\(note)" }
         if photos == 1 { return "1 photo" }
         if photos > 1 { return "\(photos) photos" }
         return "Made it? Rate it, add a note or a photo."

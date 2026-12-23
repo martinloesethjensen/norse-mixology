@@ -90,9 +90,10 @@ public enum RecipeTakeService {
         return Dictionary(takes.map { ($0.recipeId, $0.rating) }, uniquingKeysWith: { first, _ in first })
     }
 
-    public static func recipeIdsWithNotes(context: ModelContext) -> Set<UUID> {
+    public static func noteTexts(context: ModelContext) -> [UUID: String] {
         let descriptor = FetchDescriptor<RecipeTake>(predicate: #Predicate { $0.notes != "" })
-        return Set(((try? context.fetch(descriptor)) ?? []).map(\.recipeId))
+        let takes = (try? context.fetch(descriptor)) ?? []
+        return Dictionary(takes.map { ($0.recipeId, $0.notes) }, uniquingKeysWith: { first, _ in first })
     }
 
     public static func photoCounts(context: ModelContext) -> [UUID: Int] {

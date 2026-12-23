@@ -63,13 +63,43 @@ final class RecipeTakeViewModelTests: XCTestCase {
 
         vm.setNotes("Less vermouth.", for: recipe)
         XCTAssertEqual(vm.notes(for: recipe.id), "Less vermouth.")
-        XCTAssertEqual(vm.hasNotes, [recipe.id])
+        XCTAssertEqual(Array(vm.noteTexts.keys), [recipe.id])
 
         vm.setNotes(String(repeating: "y", count: 2_100), for: recipe)
         XCTAssertEqual(vm.notes(for: recipe.id).count, TakeLimits.maxNotesLength)
 
         vm.setNotes("   ", for: recipe)
-        XCTAssertTrue(vm.hasNotes.isEmpty)
+        XCTAssertTrue(vm.noteTexts.isEmpty)
+    }
+
+    /// The recipe screen shows the note text, so a new text must invalidate whoever read the old one.
+    func testEditingANoteInvalidatesWhoeverReadIt() throws {
+        let vm = RecipeTakeViewModel(modelContext: try makeStore().context)
+        let recipe = makeRecipe()
+        vm.setNotes("Less vermouth.", for: recipe)
+
+        let invalidated = expectation(description: "the reader is told")
+        withObservationTracking { _ = vm.notes(for: recipe.id) } onChange: { invalidated.fulfill() }
+        vm.setNotes("More bitters.", for: recipe)
+
+        wait(for: [invalidated], timeout: 1)
+        XCTAssertEqual(vm.notes(for: recipe.id), "More bitters.")
+    }
+
+    /// A backup restore writes through its own context and then calls `refresh()`.
+    func testRefreshPublishesANoteChangedInAnotherContext() throws {
+        let store = try makeStore()
+        let vm = RecipeTakeViewModel(modelContext: store.container.mainContext)
+        let recipe = makeRecipe()
+        vm.setNotes("Less vermouth.", for: recipe)
+
+        let invalidated = expectation(description: "the reader is told")
+        withObservationTracking { _ = vm.notes(for: recipe.id) } onChange: { invalidated.fulfill() }
+        try RecipeTakeService.setNotes("Restored.", for: recipe, context: ModelContext(store.container))
+        vm.refresh()
+
+        wait(for: [invalidated], timeout: 1)
+        XCTAssertEqual(vm.notes(for: recipe.id), "Restored.")
     }
 
     // MARK: - Photos
@@ -134,6 +164,6 @@ final class RecipeTakeViewModelTests: XCTestCase {
         vm.removePhoto(id: ids[1])
         XCTAssertTrue(vm.photoCounts.isEmpty)
         XCTAssertTrue(vm.ratings.isEmpty)
-        XCTAssertTrue(vm.hasNotes.isEmpty)
+        XCTAssertTrue(vm.noteTexts.isEmpty)
     }
 }
