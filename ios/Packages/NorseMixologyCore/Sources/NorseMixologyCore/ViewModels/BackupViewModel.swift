@@ -34,17 +34,21 @@ public final class BackupViewModel {
     private let temporaryDirectory: URL
     private let onRestored: @MainActor () -> Void
     private let save: @Sendable (ModelContext) throws -> Void
+    private let defaults: UserDefaults
     private var opened: OpenedBackup?
 
-    /// `save` is injectable so tests can make the restore's save fail.
+    /// `save` is injectable so tests can make the restore's save fail. `defaults`
+    /// holds the taste profile and pantry, which a backup carries too.
     public init(container: ModelContainer, appVersion: String,
                 temporaryDirectory: URL = FileManager.default.temporaryDirectory,
                 save: @escaping @Sendable (ModelContext) throws -> Void = { try $0.save() },
+                defaults: UserDefaults = .standard,
                 onRestored: @escaping @MainActor () -> Void = {}) {
         self.container = container
         self.appVersion = appVersion
         self.temporaryDirectory = temporaryDirectory
         self.save = save
+        self.defaults = defaults
         self.onRestored = onRestored
     }
 
@@ -60,10 +64,11 @@ public final class BackupViewModel {
         reset()
         state = .preparing
         try? container.mainContext.save()
-        let container = container, appVersion = appVersion, temporaryDirectory = temporaryDirectory
+        let container = container, appVersion = appVersion, temporaryDirectory = temporaryDirectory, defaults = defaults
         do {
             let url = try await Task.detached(priority: .userInitiated) {
-                try BackupWriter.write(container: container, appVersion: appVersion, temporaryDirectory: temporaryDirectory)
+                try BackupWriter.write(container: container, appVersion: appVersion, temporaryDirectory: temporaryDirectory,
+                                       defaults: defaults)
             }.value
             state = .ready(url)
         } catch {
@@ -98,10 +103,10 @@ public final class BackupViewModel {
         guard case .opened = state, let backup = opened else { return }
         state = .restoring
         try? container.mainContext.save()
-        let container = container, save = save
+        let container = container, save = save, defaults = defaults
         do {
             let result = try await Task.detached(priority: .userInitiated) {
-                try BackupMerger.merge(backup, into: ModelContext(container), save: save)
+                try BackupMerger.merge(backup, into: ModelContext(container), save: save, defaults: defaults)
             }.value
             closeOpened()
             state = .finished(result)

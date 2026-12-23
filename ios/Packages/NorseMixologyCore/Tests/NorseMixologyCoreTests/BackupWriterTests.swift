@@ -50,7 +50,8 @@ final class BackupWriterTests: XCTestCase {
         let (_, photoIds) = try BackupFixtures.populate(ModelContext(store.container))
         let now = ISO8601DateFormatter().date(from: "2026-10-17T12:00:00Z")!
 
-        let archive = try BackupWriter.write(container: store.container, appVersion: "1.0", now: now, temporaryDirectory: try store.scratch())
+        let archive = try BackupWriter.write(container: store.container, appVersion: "1.0", now: now, temporaryDirectory: try store.scratch(),
+                                             defaults: store.defaults)
 
         XCTAssertEqual(archive.lastPathComponent, "Norse Mixology Backup 2026-10-17.nmbackup")
         let unpacked = try store.scratch()
@@ -72,7 +73,8 @@ final class BackupWriterTests: XCTestCase {
     func testAnEmptyStoreGivesAValidBackupWithNothingInIt() throws {
         let store = try BackupTestStore()
 
-        let archive = try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: try store.scratch())
+        let archive = try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: try store.scratch(),
+                                             defaults: store.defaults)
 
         let opened = try BackupReader.open(archive, temporaryDirectory: try store.scratch())
         defer { opened.close() }
@@ -85,7 +87,8 @@ final class BackupWriterTests: XCTestCase {
         try BackupFixtures.populate(ModelContext(store.container))
         let temporary = try store.scratch()
 
-        let archive = try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: temporary)
+        let archive = try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: temporary,
+                                             defaults: store.defaults)
 
         let workspace = archive.deletingLastPathComponent()
         XCTAssertTrue(workspace.lastPathComponent.hasPrefix(BackupWriter.temporaryPrefix))
@@ -124,11 +127,13 @@ final class BackupWriterTests: XCTestCase {
         try Data("x".utf8).write(to: blocked)
 
         XCTAssertThrowsError(try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: blocked,
-                                                    availableSpace: { _ in 1_000 })) { error in
+                                                    availableSpace: { _ in 1_000 },
+                                                    defaults: store.defaults)) { error in
             XCTAssertEqual(error as? BackupError, .outOfSpace)
         }
         XCTAssertThrowsError(try BackupWriter.write(container: store.container, appVersion: "1.0", temporaryDirectory: blocked,
-                                                    availableSpace: { _ in 50_000_000_000 })) { error in
+                                                    availableSpace: { _ in 50_000_000_000 },
+                                                    defaults: store.defaults)) { error in
             XCTAssertEqual(error as? BackupError, .exportFailed)
         }
     }

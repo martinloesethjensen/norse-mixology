@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import XCTest
 @testable import NorseMixologyCore
 
 /// On-disk stores and hand-made archives for the backup tests. On-disk (not
@@ -7,6 +8,9 @@ import SwiftData
 final class BackupTestStore {
     let directory: URL
     let container: ModelContainer
+    /// An empty suite of this store's own, so no backup test reads or writes `.standard`.
+    let defaults: UserDefaults
+    private let suiteName: String
 
     static let schema = AppSchema.schema
 
@@ -15,9 +19,14 @@ final class BackupTestStore {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let configuration = ModelConfiguration(schema: Self.schema, url: directory.appendingPathComponent("store.sqlite"))
         container = try ModelContainer(for: Self.schema, configurations: [configuration])
+        // A suite named by a path keeps its file there, inside this folder. A plain
+        // name would leave an empty plist in ~/Library/Preferences after every run.
+        suiteName = directory.appendingPathComponent("suite").path
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
     }
 
     deinit {
+        UserDefaults.standard.removePersistentDomain(forName: suiteName)
         try? FileManager.default.removeItem(at: directory)
     }
 

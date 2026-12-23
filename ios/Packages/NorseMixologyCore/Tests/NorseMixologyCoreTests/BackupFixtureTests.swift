@@ -14,7 +14,7 @@ final class BackupFixtureTests: XCTestCase {
         XCTAssertEqual(backup.summary, BackupSummary(createdAt: try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-10-19T12:00:00Z")),
                                                      cabinetItems: 2, favourites: 1, shoppingItems: 1, takes: 1, photos: 2))
 
-        let result = try BackupMerger.merge(backup, into: ModelContext(store.container))
+        let result = try BackupMerger.merge(backup, into: ModelContext(store.container), defaults: store.defaults)
         XCTAssertEqual(result.photosAdded, 2)
 
         let context = ModelContext(store.container)
