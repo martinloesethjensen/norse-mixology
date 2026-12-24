@@ -23,6 +23,23 @@ enum TestImages {
         return output as Data
     }
 
+    /// A JPEG of random pixels. It barely compresses, so a large one is kept in
+    /// a file beside the store, where the flat grey `jpeg` stays inside it.
+    static func noiseJPEG(width: Int, height: Int) -> Data {
+        var pixels = (0 ..< width * height * 4).map { _ in UInt8.random(in: .min ... .max) }
+        let image = pixels.withUnsafeMutableBytes { buffer in
+            CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!.makeImage()!
+        }
+
+        let output = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        CGImageDestinationFinalize(destination)
+        return output as Data
+    }
+
     static func pixelSize(of data: Data) -> (width: Int, height: Int)? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],

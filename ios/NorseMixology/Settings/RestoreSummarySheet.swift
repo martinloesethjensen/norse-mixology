@@ -50,6 +50,8 @@ struct RestoreSummarySheet: View {
                 line("\(summary.shoppingItems) shopping list items")
                 line("\(summary.takes) ratings and notes")
                 line("\(summary.photos) photos")
+                if summary.hasTasteProfile { line("Taste profile") }
+                if summary.pantryStaples > 0 { line("\(summary.pantryStaples) pantry staples") }
             }
             Text("Nothing on this phone will be deleted.")
                 .dsText(.body)
@@ -79,6 +81,8 @@ struct RestoreSummarySheet: View {
                     if result.takesAdded > 0 { line("Added \(result.takesAdded) ratings and notes") }
                     if result.takesUpdated > 0 { line("Updated \(result.takesUpdated) ratings and notes") }
                     if result.photosAdded > 0 { line("Added \(result.photosAdded) photos") }
+                    if result.tasteProfileRestored { line("Restored your taste profile") }
+                    if result.pantryAdded > 0 { line("Added \(result.pantryAdded) pantry staples") }
                 }
             }
             if result.photosSkippedForLimit > 0 {

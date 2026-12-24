@@ -29,6 +29,7 @@ enum AppearancePreference: String, CaseIterable {
 /// about. Everything saves as it changes; Tonight re-matches when it reappears.
 struct SettingsView: View {
     @Environment(TaxonomyStore.self) private var taxonomyStore
+    @Environment(BackupViewModel.self) private var backup
 
     @State private var profile = TasteProfileStore.load()
     @State private var isRetakingQuiz = false
@@ -49,12 +50,21 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .toolbar(.visible, for: .navigationBar)
         .onChange(of: pantry) { _, updated in PantryStore.save(updated) }
+        // A restore writes both behind this screen's back; stale copies would be saved over it.
+        // On appear too, for a restore opened from Files while another tab was in front.
+        .onChange(of: backup.state.restoreResult) { reloadSaved() }
+        .onAppear { reloadSaved() }
         .sheet(isPresented: $isRetakingQuiz) {
             TasteOnboardingView(isPresentedAsRetake: true) { updated in
                 profile = updated
                 isRetakingQuiz = false
             }
         }
+    }
+
+    private func reloadSaved() {
+        profile = TasteProfileStore.load()
+        pantry = PantryStore.load()
     }
 
     private var tasteSection: some View {
@@ -245,6 +255,7 @@ struct PantryChecklist: View {
 /// The pantry as a sheet, opened from the Cabinet's empty state. Saves on every change.
 struct PantrySheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(BackupViewModel.self) private var backup
     @State private var pantry = PantryStore.load()
 
     var body: some View {
@@ -268,13 +279,15 @@ struct PantrySheet: View {
                 }
             }
             .onChange(of: pantry) { _, updated in PantryStore.save(updated) }
+            // Or the next toggle saves the old staples over the restored ones.
+            .onChange(of: backup.state.restoreResult) { pantry = PantryStore.load() }
         }
     }
 }
 
 #Preview {
     if let container = try? ModelContainer(
-        for: CabinetItem.self, FavouriteRecipe.self, ShoppingItem.self, RecipeTake.self, RecipePhoto.self,
+        for: AppSchema.schema,
         configurations: ModelConfiguration(isStoredInMemoryOnly: true)
     ) {
         NavigationStack { SettingsView() }

@@ -19,7 +19,7 @@ struct NorseMixologyApp: App {
         // The container is built explicitly (rather than via `.modelContainer(for:)`)
         // so the app-wide Favourites, Cabinet, ShoppingList and RecipeTake view models can share its main context.
         do {
-            let container = try ModelContainer(for: CabinetItem.self, FavouriteRecipe.self, ShoppingItem.self, RecipeTake.self, RecipePhoto.self)
+            let container = try ModelContainer(for: AppSchema.schema)
             modelContainer = container
             let favourites = FavouritesViewModel(modelContext: container.mainContext)
             let cabinet = CabinetViewModel(modelContext: container.mainContext)

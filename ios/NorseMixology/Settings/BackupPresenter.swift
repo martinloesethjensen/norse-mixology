@@ -70,7 +70,7 @@ struct BackupPresenter: ViewModifier {
         case .damaged: return "This backup is damaged and can't be restored."
         case .outOfSpace: return "There isn't enough free space. Free some space and try again."
         case .couldNotRead: return "Couldn't open this file. If it's in iCloud Drive, check your connection and try again."
-        case .exportFailed: return "Couldn't create the backup. Try again."
+        case .exportFailed: return "Couldn't create the backup. Close the app, open it again and try once more."
         case .restoreFailed: return "Couldn't restore. Nothing was changed."
         }
     }

@@ -132,6 +132,28 @@
         }
       }
     },
+    "%lld pantry staples" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld pantry staple"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "%lld pantry staples"
+              }
+            }
+            }
+          }
+        }
+      }
+    },
     "%lld photos" : {
       "localizations" : {
         "en" : {
@@ -308,6 +330,28 @@
     },
     "Added %lld ingredients to cabinet" : {
 
+    },
+    "Added %lld pantry staples" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+            "one" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Added %lld pantry staple"
+              }
+            },
+            "other" : {
+              "stringUnit" : {
+                "state" : "translated",
+                "value" : "Added %lld pantry staples"
+              }
+            }
+            }
+          }
+        }
+      }
     },
     "Added %lld photos" : {
       "localizations" : {
@@ -489,7 +533,7 @@
     "Couldn't add that photo" : {
 
     },
-    "Couldn't create the backup. Try again." : {
+    "Couldn't create the backup. Close the app, open it again and try once more." : {
 
     },
     "Couldn't create the preview data container" : {
@@ -839,6 +883,9 @@
     "Restored" : {
 
     },
+    "Restored your taste profile" : {
+
+    },
     "Restoring…" : {
 
     },
@@ -944,6 +991,9 @@
 
     },
     "Tap the heart on a recipe to keep it here." : {
+
+    },
+    "Taste profile" : {
 
     },
     "The biggest gap is %@. Based on your taste quiz." : {

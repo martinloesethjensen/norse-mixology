@@ -26,9 +26,7 @@ public enum TasteRanking {
 
     /// A neutral (all axes still 0.5) or uncompleted profile never changes any order.
     public static func isActive(_ profile: UserTasteProfile) -> Bool {
-        let hasNeutralAxes = profile.sweetness == 0.5 && profile.bitterness == 0.5
-            && profile.citrus == 0.5 && profile.smokiness == 0.5 && profile.herbal == 0.5
-        return profile.hasCompletedOnboarding && !hasNeutralAxes
+        profile.hasRealAnswers
     }
 
     /// Stable sort by taste similarity, most similar first; a no-op for an inactive profile.

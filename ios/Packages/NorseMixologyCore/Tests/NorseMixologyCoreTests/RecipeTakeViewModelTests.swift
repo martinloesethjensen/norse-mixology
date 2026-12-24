@@ -152,6 +152,34 @@ final class RecipeTakeViewModelTests: XCTestCase {
         XCTAssertEqual(max(full.width, full.height), TakeLimits.fullPhotoMaxPixels)
     }
 
+    /// SwiftData can create the folder for large photos after the launch check
+    /// has run, so adding one checks again. An on-disk store: flags need files.
+    func testAddingAPhotoLeavesTheStoreIncludedInBackups() async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RecipeTakeViewModelTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let storeURL = folder.appendingPathComponent("default.store")
+        let configuration = ModelConfiguration(schema: AppSchema.schema, url: storeURL)
+        let container = try ModelContainer(for: AppSchema.schema, configurations: [configuration])
+        let vm = RecipeTakeViewModel(modelContext: ModelContext(container))
+        // Nothing flags the store in normal use, so flag it here.
+        let supportFolder = folder.appendingPathComponent(".default_SUPPORT", isDirectory: true)
+        try FileManager.default.createDirectory(at: supportFolder, withIntermediateDirectories: true)
+        try BackupFlag.exclude(storeURL)
+        try BackupFlag.exclude(supportFolder)
+
+        let result = await vm.addPhotos([TestImages.noiseJPEG(width: 1_600, height: 1_600)], for: makeRecipe())
+
+        XCTAssertEqual(result, AddPhotosResult(added: 1))
+        let external = supportFolder.appendingPathComponent("_EXTERNAL_DATA", isDirectory: true)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: external.path).count, 1,
+                       "the photo is not in a file beside the store")
+        for path in try FileManager.default.subpathsOfDirectory(atPath: folder.path) {
+            XCTAssertFalse(try BackupFlag.isExcluded(folder.appendingPathComponent(path)), "\(path) is still left out of backups")
+        }
+    }
+
     func testRemovingPhotosUpdatesCountsAndLeavesNoTraceWhenTheTakeIsEmpty() async throws {
         let vm = RecipeTakeViewModel(modelContext: try makeStore().context)
         let recipe = makeRecipe()

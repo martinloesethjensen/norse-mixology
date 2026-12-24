@@ -11,6 +11,7 @@ struct CabinetView: View {
     @Environment(RecipeBrowserViewModel.self) private var browser
     @Environment(CabinetViewModel.self) private var viewModel
     @Environment(ShoppingListViewModel.self) private var shopping
+    @Environment(BackupViewModel.self) private var backup
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isPresentingAddSheet = false
@@ -94,6 +95,8 @@ struct CabinetView: View {
             // Keeps the segment's count honest if a bottle reached the cabinet another way.
             shopping.pruneOwned(cabinetStyleIds: Set(viewModel.items.map(\.ingredientStyleId)))
         }
+        // A restore can add staples while this tab stays in front.
+        .onChange(of: backup.state.restoreResult) { pantry = PantryStore.load() }
         .onChange(of: Set(viewModel.items.map(\.ingredientStyleId))) { _, owned in
             shopping.pruneOwned(cabinetStyleIds: owned)
         }
