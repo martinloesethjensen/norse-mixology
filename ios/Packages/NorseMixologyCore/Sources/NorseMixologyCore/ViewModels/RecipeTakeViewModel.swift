@@ -30,7 +30,7 @@ public final class RecipeTakeViewModel {
     private let modelContext: ModelContext
 
     public private(set) var ratings: [UUID: Double] = [:]
-    public private(set) var hasNotes: Set<UUID> = []
+    public private(set) var noteTexts: [UUID: String] = [:]
     public private(set) var photoCounts: [UUID: Int] = [:]
     /// The last failure, for the screen to report; cleared by `clearError()`.
     public private(set) var lastError: TakeError?
@@ -45,8 +45,8 @@ public final class RecipeTakeViewModel {
         // assignment would still invalidate observers.
         let newRatings = RecipeTakeService.ratings(context: modelContext)
         if newRatings != ratings { ratings = newRatings }
-        let newHasNotes = RecipeTakeService.recipeIdsWithNotes(context: modelContext)
-        if newHasNotes != hasNotes { hasNotes = newHasNotes }
+        let newNotes = RecipeTakeService.noteTexts(context: modelContext)
+        if newNotes != noteTexts { noteTexts = newNotes }
         let newCounts = RecipeTakeService.photoCounts(context: modelContext)
         if newCounts != photoCounts { photoCounts = newCounts }
     }
@@ -65,9 +65,7 @@ public final class RecipeTakeViewModel {
 
     // MARK: - Notes
 
-    public func notes(for recipeId: UUID) -> String {
-        RecipeTakeService.take(for: recipeId, context: modelContext)?.notes ?? ""
-    }
+    public func notes(for recipeId: UUID) -> String { noteTexts[recipeId] ?? "" }
 
     public func setNotes(_ notes: String, for recipe: Recipe) {
         perform { try RecipeTakeService.setNotes(notes, for: recipe, context: modelContext) }
@@ -117,6 +115,9 @@ public final class RecipeTakeViewModel {
                 result.failed += 1
             }
         }
+        // The first large photo creates the folder SwiftData keeps them in,
+        // which may be after the launch check ran.
+        StoreBackupCheck.ensureIncluded(in: modelContext.container)
         refresh()
         return result
     }

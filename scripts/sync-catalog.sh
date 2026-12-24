@@ -65,3 +65,6 @@ done
 cp "$TMP/taxonomy.json" "$TMP/recipes.json" "$ROOT/ios/Packages/NorseMixologyCore/Tests/NorseMixologyCoreTests/Resources/"
 
 python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); print("Synced catalog", m["contentVersion"], "generated", m["generatedAt"])' "$TMP/manifest.json"
+
+# Record any new ids in the snapshot the core tests guard; it never drops one.
+python3 "$ROOT/scripts/update-catalog-ids.py"

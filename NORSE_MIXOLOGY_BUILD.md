@@ -254,12 +254,33 @@ Replaces the five unlabelled "tasting dots". Design canvas: "Tasting Dots" (Clau
 ## Backup file (iOS)
 
 - **Spec:** `docs/superpowers/specs/2026-10-13-backup-design.md`. Roadmap item E, first part; iCloud sync is a later sub-project.
-- **Format:** `.nmbackup` (exported UTType `dev.martinloeseth.norsemixology.backup`, declared with the document type in the hand-written `ios/NorseMixology/Info.plist`) is an AppleArchive (LZFSE) holding `manifest.json` (`BackupManifest`, `formatVersion` 1, ISO-8601 dates with milliseconds, ids kept) plus `photos/<id>.jpg` and `photos/<id>-thumb.jpg`. Contents: cabinet, favourites, shopping list, takes and photos. The taste profile (UserDefaults) is not included.
+- **Format:** `.nmbackup` (exported UTType `dev.martinloeseth.norsemixology.backup`, declared with the document type in the hand-written `ios/NorseMixology/Info.plist`) is an AppleArchive (LZFSE) holding `manifest.json` (`BackupManifest`, `formatVersion` 2, ISO-8601 dates with milliseconds, ids kept) plus `photos/<id>.jpg` and `photos/<id>-thumb.jpg`. Contents: cabinet, favourites, shopping list, takes and photos, plus the taste profile and pantry staples (see New-phone restore).
 - **Writing (`BackupWriter`):** runs off the main actor through its own `ModelContext`s (the view model saves the main context first, so a note mid-autosave is included), and copies photos one at a time. Temporary folders all start with `NorseMixologyBackup-` and are removed after use and at launch.
-- **Reading (`BackupReader`):** everything is validated before the store is touched: not an archive or no manifest → `notABackup`; `formatVersion` > 1 → `newerVersion`; broken manifest, unsafe or missing photo paths, rating outside 0…5 → `damaged`; notes trimmed to 2,000 characters.
+- **Reading (`BackupReader`):** everything is validated before the store is touched: not an archive or no manifest → `notABackup`; `formatVersion` > 2 → `newerVersion`; broken manifest, unsafe or missing photo paths, rating outside 0…5 → `damaged`; notes trimmed to 2,000 characters.
 - **Restore (`BackupMerger`):** fills gaps and never deletes. Cabinet and shopping items are matched by ingredient style (shopping also skips anything now in the cabinet), favourites by recipe. For takes the newer `updatedAt` wins; photos are combined by id up to 6 per recipe and the rest reported as skipped. One save, with `rollback()` on failure ("Couldn't restore. Nothing was changed."); restoring twice reports "Already up to date".
 - **UI:** Settings → Backup ("Back up now" → share sheet; "Restore from backup…" → file picker → summary → Restore → result). `BackupPresenter` at the app root presents the sheets and errors and handles `.onOpenURL`, so tapping a backup in Files or AirDrop opens the summary on any tab. `StoreBackupCheck` keeps the SwiftData store included in iCloud/Finder device backups.
 - **Not built:** automatic backups, encryption, choosing what to restore, replace-on-restore, iCloud sync.
+
+## New-phone restore (iOS)
+
+- **Spec:** `docs/superpowers/specs/2026-10-18-new-phone-restore-test-design.md`. Follow-up to the backup file.
+- **What the automated test proves** (`NewPhoneRestoreTests`, run by `make test-swift`): it builds an app-like folder with a real on-disk store (all five models, a photo large enough to be stored externally), the catalog folder and a preferences plist, copies only what is not excluded from backup (`RestoreImage`), deletes the original and opens the copy. Every record comes back with the same values, photo bytes are identical, the catalog is left behind and rebuilds offline from the shipped bundle, favourites, takes, photos, cabinet and shopping rows still point at real ids, and the taste profile and pantry load from the copied preferences.
+- **What it does not prove:** it runs on macOS, not iOS, and does not exercise Apple's real backup and restore. `RestoreImage` is our model of what iOS backs up, the preferences plist is written by the test rather than the system, and where SwiftData puts its files was observed on macOS only. The app's launch wiring and screens are not covered. Only the manual check below covers a real phone.
+- **Catalog ids:** user data points at catalog ids, so none may disappear by accident. `CatalogIdSnapshotTests` fails if an id listed in `Resources/catalog-ids.json` (core test resources: recipes, styles, families, categories) is no longer shipped. `make catalog` only adds ids. **Retire an id deliberately, never silently:** prefer keeping the old id in norse-catalog; if the removal is intended, add it to `retired` by hand with a reason, and leave it in its list.
+- **Taste profile in a backup file:** written only when it holds real answers (quiz completed, at least one axis off 0.5). Restore applies it unless the phone already has real answers; a skipped or all-neutral profile counts as none.
+- **Pantry in a backup file:** written only when not empty. Restore adds staples and never removes one, so restoring again brings back a staple unticked since. Unknown staples are ignored; a `pantry` that is not a list of strings makes the file damaged.
+- **After a restore:** the summary counts both. Preferences are written only after the store has saved, so a failed restore changes neither. A backup opened during first run closes onboarding when it brought staples and the quiz is answered or past (`OnboardingAfterRestore`); a profile without staples moves on to the pantry step. Settings reloads both, and recipes re-match.
+
+### Manual check
+
+For the next real phone move, or a Finder backup and restore of a device. Turn on Airplane Mode before first opening the app on the restored phone, then confirm:
+
+- [ ] The catalog loads without a network.
+- [ ] Settings: taste sliders and pantry staples are as before, and the quiz did not appear.
+- [ ] Cabinet: every item, including the running-low marks.
+- [ ] Favourites (the Saved tab).
+- [ ] Shopping list.
+- [ ] A recipe with a take: rating, notes and photos are there, and each photo opens full size (a thumbnail alone does not prove the full photo arrived).
 
 ## Pantry staples (iOS)
 

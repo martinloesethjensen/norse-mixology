@@ -9,7 +9,8 @@ final class BackupMergerTests: XCTestCase {
 
     /// Backs up `source` and opens the file, ready to merge.
     private func backUp(_ source: BackupTestStore) throws -> OpenedBackup {
-        let archive = try BackupWriter.write(container: source.container, appVersion: "1.0", temporaryDirectory: try source.scratch())
+        let archive = try BackupWriter.write(container: source.container, appVersion: "1.0", temporaryDirectory: try source.scratch(),
+                                             defaults: source.defaults)
         return try BackupReader.open(archive, temporaryDirectory: try source.scratch())
     }
 
@@ -26,7 +27,7 @@ final class BackupMergerTests: XCTestCase {
         let target = try BackupTestStore()
         let context = ModelContext(target.container)
 
-        let result = try BackupMerger.merge(backup, into: context)
+        let result = try BackupMerger.merge(backup, into: context, defaults: target.defaults)
 
         XCTAssertEqual(result.cabinetAdded, 2)
         XCTAssertEqual(result.favouritesAdded, 1)
@@ -66,7 +67,7 @@ final class BackupMergerTests: XCTestCase {
         let backup = try opened(manifest, files: [:], in: store)
         defer { backup.close() }
 
-        let result = try BackupMerger.merge(backup, into: context)
+        let result = try BackupMerger.merge(backup, into: context, defaults: store.defaults)
 
         XCTAssertEqual(result.cabinetAdded, 1)
         XCTAssertEqual(result.favouritesAdded, 1)
@@ -87,7 +88,7 @@ final class BackupMergerTests: XCTestCase {
         let backup = try opened(manifest, files: [:], in: store)
         defer { backup.close() }
 
-        XCTAssertEqual(try BackupMerger.merge(backup, into: context).shoppingAdded, 0)
+        XCTAssertEqual(try BackupMerger.merge(backup, into: context, defaults: store.defaults).shoppingAdded, 0)
     }
 
     func testTheNewerTakeWins() throws {
@@ -104,7 +105,7 @@ final class BackupMergerTests: XCTestCase {
         let backup = try opened(manifest, files: [:], in: store)
         defer { backup.close() }
 
-        let result = try BackupMerger.merge(backup, into: context)
+        let result = try BackupMerger.merge(backup, into: context, defaults: store.defaults)
 
         XCTAssertEqual(result.takesUpdated, 1)
         let fresh = ModelContext(store.container)
@@ -138,7 +139,7 @@ final class BackupMergerTests: XCTestCase {
         let backup = try opened(BackupManifest(appVersion: "1.0", createdAt: BackupFixtures.date(0), photos: photos), files: files, in: store)
         defer { backup.close() }
 
-        let result = try BackupMerger.merge(backup, into: context)
+        let result = try BackupMerger.merge(backup, into: context, defaults: store.defaults)
 
         XCTAssertEqual(result.photosAdded, 2)
         XCTAssertEqual(result.photosSkippedForLimit, 2)
@@ -152,8 +153,8 @@ final class BackupMergerTests: XCTestCase {
         defer { backup.close() }
         let target = try BackupTestStore()
 
-        XCTAssertFalse(try BackupMerger.merge(backup, into: ModelContext(target.container)).isEmpty)
-        let second = try BackupMerger.merge(backup, into: ModelContext(target.container))
+        XCTAssertFalse(try BackupMerger.merge(backup, into: ModelContext(target.container), defaults: target.defaults).isEmpty)
+        let second = try BackupMerger.merge(backup, into: ModelContext(target.container), defaults: target.defaults)
 
         XCTAssertTrue(second.isEmpty)
         XCTAssertEqual(try ModelContext(target.container).fetchCount(FetchDescriptor<RecipePhoto>()), 2)
@@ -165,7 +166,7 @@ final class BackupMergerTests: XCTestCase {
         let backup = try opened(gone.manifest, files: gone.files, in: store)
         defer { backup.close() }
 
-        let result = try BackupMerger.merge(backup, into: ModelContext(store.container))
+        let result = try BackupMerger.merge(backup, into: ModelContext(store.container), defaults: store.defaults)
 
         XCTAssertEqual(result.takesAdded, 1)
         XCTAssertEqual(RecipeTakeService.take(for: gone.manifest.takes[0].recipeId, context: ModelContext(store.container))?.recipeName,
@@ -180,7 +181,7 @@ final class BackupMergerTests: XCTestCase {
         let backup = try opened(manifest, files: [:], in: store)
         defer { backup.close() }
 
-        XCTAssertTrue(try BackupMerger.merge(backup, into: ModelContext(store.container)).isEmpty)
+        XCTAssertTrue(try BackupMerger.merge(backup, into: ModelContext(store.container), defaults: store.defaults).isEmpty)
         XCTAssertEqual(try ModelContext(store.container).fetchCount(FetchDescriptor<RecipeTake>()), 0)
     }
 
@@ -194,7 +195,8 @@ final class BackupMergerTests: XCTestCase {
         context.insert(BackupFixtures.cabinetItem(name: "Already here"))
         try context.save()
 
-        XCTAssertThrowsError(try BackupMerger.merge(backup, into: context, save: { _ in throw SaveFailure() })) { error in
+        XCTAssertThrowsError(try BackupMerger.merge(backup, into: context, save: { _ in throw SaveFailure() },
+                                                    defaults: target.defaults)) { error in
             XCTAssertEqual(error as? BackupError, .restoreFailed)
         }
 
@@ -210,7 +212,7 @@ final class BackupMergerTests: XCTestCase {
         let backup = try opened(photoOnly.manifest, files: photoOnly.files, in: store)
         defer { backup.close() }
 
-        let result = try BackupMerger.merge(backup, into: ModelContext(store.container))
+        let result = try BackupMerger.merge(backup, into: ModelContext(store.container), defaults: store.defaults)
 
         XCTAssertEqual(result.photosAdded, 1)
         XCTAssertEqual(result.takesAdded, 0, "the take that holds the photos is not a rating or note")

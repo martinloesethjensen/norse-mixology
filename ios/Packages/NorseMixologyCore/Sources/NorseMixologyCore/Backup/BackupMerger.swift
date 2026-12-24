@@ -10,21 +10,28 @@ public struct RestoreResult: Equatable, Sendable {
     public var takesUpdated = 0
     public var photosAdded = 0
     public var photosSkippedForLimit = 0
+    public var tasteProfileRestored: Bool = false
+    /// Staples that were not on the phone before.
+    public var pantryAdded: Int = 0
 
     public init() {}
 
     /// Nothing was added or changed ("Already up to date"). Skipped photos are not changes.
     public var isEmpty: Bool {
-        cabinetAdded + favouritesAdded + shoppingAdded + takesAdded + takesUpdated + photosAdded == 0
+        cabinetAdded + favouritesAdded + shoppingAdded + takesAdded + takesUpdated + photosAdded + pantryAdded == 0
+            && !tasteProfileRestored
     }
 }
 
-/// Merges an opened backup into the store. Nothing on the phone is deleted; the
-/// backup only fills gaps. All changes are saved together, and a failed save is
-/// rolled back so nothing is half-restored. Restoring the same file twice changes nothing.
+/// Merges an opened backup into the store and the preferences. Nothing on the
+/// phone is deleted; the backup only fills gaps. All store changes are saved
+/// together, and a failed save is rolled back. The taste profile and pantry are
+/// written only after that, so a failed restore leaves nothing half-restored.
+/// Restoring the same file twice changes nothing.
 public enum BackupMerger {
     public static func merge(_ backup: OpenedBackup, into context: ModelContext,
-                             save: (ModelContext) throws -> Void = { try $0.save() }) throws -> RestoreResult {
+                             save: (ModelContext) throws -> Void = { try $0.save() },
+                             defaults: UserDefaults = .standard) throws -> RestoreResult {
         let manifest = backup.manifest
         var result = RestoreResult()
         do {
@@ -100,15 +107,35 @@ public enum BackupMerger {
                 }
             }
 
-            guard !result.isEmpty else { return result }
-            try save(context)
-            AppLog.backup.info("Restored backup: \(result.cabinetAdded) cabinet, \(result.favouritesAdded) favourites, \(result.shoppingAdded) shopping, \(result.takesAdded) takes added, \(result.takesUpdated) updated, \(result.photosAdded) photos")
+            // Only the store has been counted so far, so empty means nothing to save.
+            if !result.isEmpty { try save(context) }
+            // Keep this after the save: preferences cannot be rolled back.
+            restorePreferences(from: manifest, into: defaults, result: &result)
+            if !result.isEmpty {
+                AppLog.backup.info("Restored backup: \(result.cabinetAdded) cabinet, \(result.favouritesAdded) favourites, \(result.shoppingAdded) shopping, \(result.takesAdded) takes added, \(result.takesUpdated) updated, \(result.photosAdded) photos, \(result.pantryAdded) pantry staples, taste profile: \(result.tasteProfileRestored)")
+            }
             return result
         } catch {
             context.rollback()
             let mapped = BackupError.from(error, otherwise: .restoreFailed)
             AppLog.backup.error("Restore failed, rolled back: \(String(describing: mapped), privacy: .public)")
             throw mapped
+        }
+    }
+
+    /// The profile replaces only one without real answers; staples are added to
+    /// the ones already chosen.
+    private static func restorePreferences(from manifest: BackupManifest, into defaults: UserDefaults,
+                                           result: inout RestoreResult) {
+        if let profile = manifest.tasteProfile, !TasteProfileStore.load(defaults: defaults).hasRealAnswers {
+            TasteProfileStore.save(profile, defaults: defaults)
+            result.tasteProfileRestored = true
+        }
+        let current = PantryStore.load(defaults: defaults)
+        let added = Set((manifest.pantry ?? []).compactMap(PantryStaple.init(rawValue:))).subtracting(current)
+        if !added.isEmpty {
+            PantryStore.save(current.union(added), defaults: defaults)
+            result.pantryAdded = added.count
         }
     }
 }

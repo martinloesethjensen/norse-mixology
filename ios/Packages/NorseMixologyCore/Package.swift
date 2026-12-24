@@ -27,6 +27,7 @@ let package = Package(
             resources: [
                 .copy("Resources/taxonomy.json"), .copy("Resources/recipes.json"),
                 .copy("Resources/backup-v1.nmbackup"),
+                .copy("Resources/catalog-ids.json"),
             ]
         )
     ]

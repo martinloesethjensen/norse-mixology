@@ -204,7 +204,7 @@ final class RecipeTakeServiceTests: XCTestCase {
         try RecipeTakeService.addPhoto(full: bytes, thumbnail: bytes, for: photographed, context: store.context)
 
         XCTAssertEqual(RecipeTakeService.ratings(context: store.context), [rated.id: 5])
-        XCTAssertEqual(RecipeTakeService.recipeIdsWithNotes(context: store.context), [noted.id])
+        XCTAssertEqual(RecipeTakeService.noteTexts(context: store.context), [noted.id: "note"])
         XCTAssertEqual(RecipeTakeService.photoCounts(context: store.context), [photographed.id: 2])
     }
 

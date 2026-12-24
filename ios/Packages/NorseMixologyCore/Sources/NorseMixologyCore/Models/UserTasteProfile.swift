@@ -9,6 +9,9 @@ import Foundation
 /// are never quizzed, so defaulting and comparing them would silently bias
 /// ranking toward recipes that happen to sit near 0.5 on axes the user was
 /// never asked about.
+///
+/// Also part of the backup file format: a property added here must decode when
+/// it is missing, or files people already saved are refused as damaged.
 public struct UserTasteProfile: Codable, Equatable, Sendable {
     public var sweetness: Double
     public var bitterness: Double
@@ -36,4 +39,10 @@ public struct UserTasteProfile: Codable, Equatable, Sendable {
     /// All axes at the midpoint, onboarding not completed — the value `load()`
     /// returns when nothing has been saved yet.
     public static let neutral = UserTasteProfile()
+
+    /// The quiz was finished and says something: at least one axis is off the
+    /// midpoint. Skipping the quiz completes it with every axis still neutral.
+    public var hasRealAnswers: Bool {
+        hasCompletedOnboarding && [sweetness, bitterness, citrus, smokiness, herbal].contains { $0 != 0.5 }
+    }
 }
