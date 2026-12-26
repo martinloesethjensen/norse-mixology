@@ -110,10 +110,11 @@ If the two platform implementations ever disagree, this section — not either c
 | Mixer | other | `Bitters/Mixer` |
 | Garnish | Bitters | `Bitters/Mixer` |
 | Garnish | other | `Garnish` |
-| Fruit | — | `Garnish` |
+| Fruit | with a `preparation` ("muddled", "puréed") | `Sweetener/Sour` |
+| Fruit | without | `Garnish` |
 | anything else | — | `Accent` (fallback) |
 
-Garnish-role ingredients never drop a recipe (treated like an unresolved *optional* ingredient — skipped, no score penalty) regardless of the seed data's `isOptional` flag. This is why "Gin + Campari + Sweet Vermouth → Negroni, exact" holds even though the Negroni's orange-wheel garnish isn't flagged optional in `recipes.json`.
+Fruit and herbs that go into the drink are required, so a Mojito needs mint (decided 2026-12-22; before that all fruit was skippable). Garnish-role ingredients never drop a recipe (treated like an unresolved *optional* ingredient — skipped, no score penalty) regardless of the seed data's `isOptional` flag. This is why "Gin + Campari + Sweet Vermouth → Negroni, exact" holds even though the Negroni's orange-wheel garnish isn't flagged optional in `recipes.json`.
 
 ## Recipe Browser rules (Phase 4 — Android Phase 9 must match)
 

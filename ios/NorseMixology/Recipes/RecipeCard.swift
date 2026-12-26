@@ -30,13 +30,16 @@ struct RecipeCard: View {
     @Environment(RecipeTakeViewModel.self) private var take
 
     private var recipe: Recipe { entry.recipe }
+    /// Read from the shared model, not `entry`: a lazy list behind an open recipe can
+    /// keep a card with its old entry after the cabinet changes.
+    private var status: RecipeStatus { RecipeStatus(entry: browser.entry(for: entry.id) ?? entry) }
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             GlassTile(recipe: recipe)
 
             VStack(alignment: .leading, spacing: 4) {
-                StatusLabel(status: RecipeStatus(entry: entry))
+                StatusLabel(status: status)
                 Text(verbatim: recipe.name)
                     .dsText(.title)
                     .foregroundStyle(DesignTokens.textPrimary)

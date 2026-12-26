@@ -26,8 +26,13 @@ struct RecipeDetailView: View {
     @State private var isShowingTake = false
     @State private var heroPhoto: UIImage?
     @State private var heartIsPulsing = false
+    @State private var heroIsUnderBar = true
     /// Read when the screen opens; Settings and the Cabinet edit the pantry elsewhere.
     @State private var pantryStaples = PantryStore.load()
+
+    private static let heroHeight: CGFloat = 330
+    /// Status bar and navigation bar together, roughly.
+    private static let barHeight: CGFloat = 116
 
     private var recipe: Recipe { entry.recipe }
     private var status: RecipeStatus { RecipeStatus(entry: entry) }
@@ -52,10 +57,16 @@ struct RecipeDetailView: View {
             }
         }
         .ignoresSafeArea(edges: .top)
+        .hidesTopScrollEdge($heroIsUnderBar, until: Self.heroHeight - Self.barHeight)
         .dsScreenBackground()
-        .overlay(alignment: .top) { topButtons }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-        .toolbar(.hidden, for: .navigationBar)
+        // Our own buttons sit in the real bar. Hiding the bar instead brings the system
+        // back button back when the recipe is opened from an active search.
+        .toolbar { topButtons }
+        .toolbar(.visible, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .tabBar)
         .keepsSwipeBack()
         .task(id: take.photoCounts[recipe.id] ?? 0) { loadHeroPhoto() }
@@ -98,7 +109,7 @@ struct RecipeDetailView: View {
                     .padding(.bottom, 22)
             }
         }
-        .frame(height: 330)
+        .frame(height: Self.heroHeight)
         .frame(maxWidth: .infinity)
         .clipped()
     }
@@ -112,18 +123,30 @@ struct RecipeDetailView: View {
         heroPhoto = UIImage(data: take.fullImage(id: first.id) ?? first.thumbnail)
     }
 
-    private var topButtons: some View {
-        HStack {
-            roundButton("chevron.left", color: DesignTokens.onHero) { dismiss() }
-                .accessibilityLabel("Back")
-            Spacer()
-            roundButton(isFavourite ? "heart.fill" : "heart", color: DesignTokens.heroLine, action: toggleFavourite)
-                .scaleEffect(heartIsPulsing ? 1.2 : 1)
-                .sensoryFeedback(.impact(weight: .medium), trigger: isFavourite)
-                .accessibilityLabel(isFavourite ? "Remove from saved" : "Save")
+    @ToolbarContentBuilder
+    private var topButtons: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            // The buttons bring their own dark circle, so the system's glass stays off.
+            ToolbarItem(placement: .topBarLeading) { backButton }
+                .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .topBarTrailing) { heartButton }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) { backButton }
+            ToolbarItem(placement: .topBarTrailing) { heartButton }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
+    }
+
+    private var backButton: some View {
+        roundButton("chevron.left", color: DesignTokens.onHero) { dismiss() }
+            .accessibilityLabel("Back")
+    }
+
+    private var heartButton: some View {
+        roundButton(isFavourite ? "heart.fill" : "heart", color: DesignTokens.heroLine, action: toggleFavourite)
+            .scaleEffect(heartIsPulsing ? 1.2 : 1)
+            .sensoryFeedback(.impact(weight: .medium), trigger: isFavourite)
+            .accessibilityLabel(isFavourite ? "Remove from saved" : "Save")
     }
 
     private func roundButton(_ symbol: String, color: Color, action: @escaping () -> Void) -> some View {
@@ -554,5 +577,21 @@ private struct TakeSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+private extension View {
+    /// iOS 26 frosts whatever scrolls behind a navigation bar, which would put a pale
+    /// strip across the hero. Text still needs it to keep the clock readable.
+    @ViewBuilder
+    func hidesTopScrollEdge(_ isHidden: Binding<Bool>, until offset: CGFloat) -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectHidden(isHidden.wrappedValue, for: .top)
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y < offset } action: { _, isAbove in
+                    isHidden.wrappedValue = isAbove
+                }
+        } else {
+            self
+        }
     }
 }

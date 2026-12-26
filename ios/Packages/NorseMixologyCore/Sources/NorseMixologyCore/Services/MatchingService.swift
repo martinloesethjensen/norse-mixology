@@ -51,7 +51,9 @@ public enum RoleDerivation {
         case "Garnish":
             return familyName == "Bitters" ? .bittersMixer : .garnish
         case "Fruit":
-            return .garnish
+            // "Muddled", "puréed": it goes into the drink, so it counts like juice. Whole
+            // fruit with no preparation, such as the cherry on a Manhattan, is a garnish.
+            return ingredient.preparation?.isEmpty == false ? .sweetenerSour : .garnish
         default:
             return .accent
         }
