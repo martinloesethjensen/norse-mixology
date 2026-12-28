@@ -246,7 +246,7 @@ struct RecipeDetailView: View {
                     ? String(localized: "\(list) comes from your pantry.")
                     : String(localized: "\(list) come from your pantry.")]
         case .swap:
-            return entry.substitutions.map { substitution in
+            return entry.substitutions.filter { !$0.isOptional }.map { substitution in
                 [substitution.note, substitution.ratioHint].compactMap { $0 }.joined(separator: " ")
             }
         case .needs(let styles):

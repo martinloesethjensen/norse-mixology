@@ -3,7 +3,7 @@ import Foundation
 /// The one way the app says whether a drink can be made: "Ready",
 /// "Swap 1 · Aperol for Campari" or "Needs Campari" (Ember Hall design).
 public enum RecipeStatus: Equatable, Sendable {
-    /// Every required ingredient is owned.
+    /// Every required ingredient is owned. A garnish or optional ingredient may be swapped or left out.
     case ready
     /// Makeable with `count` substitutions; `first` is named when it is the only one.
     case swap(count: Int, first: SubstitutionDetail?)
@@ -16,9 +16,10 @@ public enum RecipeStatus: Equatable, Sendable {
             return
         }
         // An exact match can still report a substitution the user told us to accept.
-        self = match.matchType == .exact || match.substitutions.isEmpty
+        let swaps = match.substitutions.filter { !$0.isOptional }
+        self = match.matchType == .exact || swaps.isEmpty
             ? .ready
-            : .swap(count: match.substitutions.count, first: match.substitutions.first)
+            : .swap(count: swaps.count, first: swaps.first)
     }
 
     /// "Ready" · "Swap 1" · "Needs Campari" · "Needs 3 ingredients"
