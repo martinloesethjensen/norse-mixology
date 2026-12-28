@@ -76,13 +76,16 @@ public struct SubstitutionDetail: Codable, Equatable, Sendable {
     public let similarityScore: Double
     public let note: String
     public let ratioHint: String?
+    /// The ingredient is a garnish or optional, so the drink is ready with or without this swap.
+    public let isOptional: Bool
 
-    public init(required: IngredientStyle, substitute: IngredientStyle, similarityScore: Double, note: String, ratioHint: String?) {
+    public init(required: IngredientStyle, substitute: IngredientStyle, similarityScore: Double, note: String, ratioHint: String?, isOptional: Bool = false) {
         self.required = required
         self.substitute = substitute
         self.similarityScore = similarityScore
         self.note = note
         self.ratioHint = ratioHint
+        self.isOptional = isOptional
     }
 }
 

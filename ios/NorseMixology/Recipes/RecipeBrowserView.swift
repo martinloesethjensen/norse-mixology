@@ -44,6 +44,9 @@ struct RecipeBrowserView: View {
             .scrollDismissesKeyboard(.immediately)
             .dsScreenBackground()
             .navigationTitle("Recipes")
+            // `.large` starts collapsed under an always-visible search field until you pull down;
+            // this keeps the full-size title in the bar's own row.
+            .toolbarTitleDisplayMode(.inlineLarge)
             .searchable(text: $viewModel.browseState.filter.query,
                         placement: .navigationBarDrawer(displayMode: .always),
                         prompt: Text("Cocktails or ingredients"))

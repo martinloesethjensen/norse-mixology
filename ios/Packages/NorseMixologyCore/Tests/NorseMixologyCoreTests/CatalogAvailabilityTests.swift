@@ -104,6 +104,25 @@ final class CatalogAvailabilityTests: XCTestCase {
         XCTAssertNotNil(try entry("Manhattan", in: entries).match)
     }
 
+    func testASwappedGarnishIsStillReady() throws {
+        // Negroni's orange wheel is a garnish; its gin is not.
+        func negroni(_ gin: String) throws -> CatalogEntry {
+            let entries = CatalogAvailability.evaluate(
+                recipes: recipes,
+                cabinet: try cabinet(gin, "Bitter Aperitif", "Sweet/Rosso Vermouth", "Orange Twist"),
+                index: index)
+            return try entry("Negroni", in: entries)
+        }
+        let garnishOnly = try negroni("London Dry Gin")
+        XCTAssertEqual(garnishOnly.substitutions.count, 1, "the garnish swap is still reported")
+        XCTAssertEqual(RecipeStatus(entry: garnishOnly), .ready)
+
+        guard case .swap(count: 1, first: let first?) = RecipeStatus(entry: try negroni("Old Tom Gin")) else {
+            return XCTFail("a swapped gin is a swap, and the garnish isn't counted with it")
+        }
+        XCTAssertEqual(first.required.name, "London Dry Gin")
+    }
+
     func testMissingIsInRecipeOrder() throws {
         let entries = CatalogAvailability.evaluate(recipes: recipes, cabinet: [], index: index)
         for entry in entries {

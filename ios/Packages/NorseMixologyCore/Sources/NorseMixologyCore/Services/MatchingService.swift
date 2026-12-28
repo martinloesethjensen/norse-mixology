@@ -127,7 +127,8 @@ public enum MatchingService {
                             substitute: substituteStyle,
                             similarityScore: quality,
                             note: SubstitutionNote.generate(required: requiredStyle, substitute: substituteStyle),
-                            ratioHint: SubstitutionNote.ratioHint(role: role, required: requiredStyle, substitute: substituteStyle)
+                            ratioHint: SubstitutionNote.ratioHint(role: role, required: requiredStyle, substitute: substituteStyle),
+                            isOptional: isSoft
                         ))
                     }
                 }
