@@ -4,11 +4,11 @@ import NorseMixologyCore
 enum CatalogConfig {
     static let baseURL = URL(string: "https://catalog.norsemixology.app/")!
     /// Ed25519 public keys (raw, base64) trusted to sign the catalog manifest:
-    /// the line `make keygen` prints in norse-catalog. Empty until the first key is
-    /// made, so the refresh fails closed and the app keeps its current catalog.
+    /// the line `make keygen` prints in norse-catalog. An update not signed by one of
+    /// them is ignored, and the app keeps its current catalog.
     /// To rotate, ship the new key here before the catalog is signed with it.
     /// Keep this on one line: `scripts/sync-catalog.sh` reads the keys from it.
-    static let signingKeys: [String] = []
+    static let signingKeys: [String] = ["f27bvBs63GenR/6XKsXjU/Sw2+rcoJ6Y76YqoT14pNY="]
 }
 
 /// Connects the core catalog pipeline to this app: its bundle, its
